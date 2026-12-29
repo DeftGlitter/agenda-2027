@@ -1,28 +1,29 @@
-import { ArrowRight, ChevronLeft, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ArrowRight, GripVertical, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react'
+import { CalendarBar } from '../components/CalendarBar'
 import { CheckList } from '../components/CheckList'
 import { byTime } from '../components/DayDialog'
-import { Check, EditableText, Empty, Header, Progress, QuickAdd } from '../components/ui'
+import { Check, EditableText, Empty, Progress, QuickAdd } from '../components/ui'
 import { catVar, emptyWeek, PRIORITIES, uid, weekOf } from '../lib/data'
 import { addDays, FIRST_WEEK, fmtLong, fmtShort, fromMin, inYear, isoWeek, LAST_WEEK, mondayOf, startDay, today, toMin, WD_SHORT, weekday, WEEKDAYS, weekDays, weekLabel } from '../lib/dates'
 import { holidayOn } from '../lib/holidays'
-import type { Go } from '../lib/route'
+import type { Go, Route } from '../lib/route'
 import { useStore } from '../store'
 import type { CalEvent, Priority } from '../types'
 
-export function WeekView({ monday, go }: { monday: string; go: Go }) {
+export function WeekView({ route, go }: { route: Route; go: Go }) {
   const { openDay } = useStore()
+  const monday = route.week
   const base = startDay()
   return (
     <>
-      <Header title={weekLabel(monday)} sub={`Semana ${isoWeek(monday)}`}>
-        <button className="icon-btn" aria-label="Semana anterior" disabled={monday <= FIRST_WEEK} onClick={() => go({ week: addDays(monday, -7) })}><ChevronLeft size={18} /></button>
-        <button className="btn" onClick={() => go({ week: mondayOf(base) })}>Hoy</button>
-        <button className="icon-btn" aria-label="Semana siguiente" disabled={monday >= LAST_WEEK} onClick={() => go({ week: addDays(monday, 7) })}><ChevronRight size={18} /></button>
-        <button className="btn btn-main ml-2" onClick={() => openDay({ date: mondayOf(base) === monday ? base : weekDays(monday).find(inYear)!, eventId: null })}><Plus size={16} />Añadir</button>
-      </Header>
-      <TopThree monday={monday} title="Top 3 de la semana" />
+      <CalendarBar title={weekLabel(monday)} sub={`Semana ${isoWeek(monday)}`} route={route} go={go}
+        onPrev={monday > FIRST_WEEK ? () => go({ week: addDays(monday, -7) }) : undefined}
+        onNext={monday < LAST_WEEK ? () => go({ week: addDays(monday, 7) }) : undefined}
+        onToday={() => go({ week: mondayOf(base) })}
+        onAdd={(e) => openDay({ date: mondayOf(base) === monday ? base : weekDays(monday).find(inYear)!, eventId: null, anchor: e.currentTarget.getBoundingClientRect() })} />
       <Schedule monday={monday} />
+      <div className="mt-8"><TopThree monday={monday} title="Top 3 de la semana" /></div>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
         <Tasks monday={monday} />
         <MenuShopping monday={monday} />
@@ -52,7 +53,7 @@ export function TopThree({ monday, title }: { monday: string; title: string }) {
   )
 }
 
-const HOUR = 42
+const HOUR = 48
 const endOf = (e: CalEvent) => (e.end ? toMin(e.end) : Math.min(1440, toMin(e.start) + 60))
 
 /** Reparte los eventos que se solapan en columnas contiguas. */
@@ -93,7 +94,7 @@ function useNow() {
 }
 
 function Schedule({ monday }: { monday: string }) {
-  const { state, update, openDay } = useStore()
+  const { state, update, openDay, hidden } = useStore()
   const days = weekDays(monday)
   const now = today()
   const clock = useNow()
@@ -102,15 +103,16 @@ function Schedule({ monday }: { monday: string }) {
   const [over, setOver] = useState<string | null>(null)
   const grid = useRef<HTMLDivElement>(null)
   const justDragged = useRef(false)
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
-  const events = state.events.filter((e) => days.includes(e.date)).sort(byTime)
+  const events = state.events.filter((e) => days.includes(e.date) && !hidden.has(e.category)).sort(byTime)
   const timed = events.filter((e) => e.start)
   const from = Math.min(8, ...timed.map((e) => Math.floor(toMin(e.start) / 60)))
   const to = Math.max(21, ...timed.map((e) => Math.ceil(Math.max(endOf(e), toMin(e.start) + 30) / 60)))
   const hours = Array.from({ length: to - from }, (_, i) => from + i)
   const shown = timed.map((e) => (drag && drag.id === e.id ? { ...e, date: drag.date, start: fromMin(drag.start), end: fromMin(drag.end) } : e)).sort(byTime)
   /** En móvil solo se ve el día elegido; a partir de tablet, los siete. */
-  const col = (i: number) => `min-w-0 flex-1 md:block md:border-l md:border-line ${i === selected ? 'block' : 'hidden'} ${inYear(days[i]) ? '' : 'opacity-40'}`
+  const col = (i: number) => `min-w-0 flex-1 md:block md:border-l md:border-line/70 ${i === selected ? 'block' : 'hidden'} ${inYear(days[i]) ? '' : 'opacity-40'}`
 
   /** Día y minuto (redondeado a cuartos) bajo el puntero. */
   const locate = (x: number, y: number) => {
@@ -118,6 +120,12 @@ function Schedule({ monday }: { monday: string }) {
     const rect = grid.current!.getBoundingClientRect()
     const hit = cols.find((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && x >= r.left && x < r.right })
     return { date: hit?.dataset.day, min: from * 60 + Math.round((((y - rect.top) / HOUR) * 60) / 15) * 15 }
+  }
+
+  /** La ficha de un evento nuevo se abre junto a la columna de su día. */
+  const columnAnchor = (date: string, y: number) => {
+    const r = grid.current!.querySelector(`[data-day="${date}"]`)!.getBoundingClientRect()
+    return { left: r.left, right: r.right, top: y - 10, height: 20 }
   }
 
   /** Mover, estirar o crear con el ratón. En táctil se usa el formulario, para no bloquear el desplazamiento. */
@@ -164,7 +172,7 @@ function Schedule({ monday }: { monday: string }) {
       if (!result) return
       const start = fromMin(result.start)
       const end = fromMin(result.end)
-      if (mode === 'create') return openDay({ date: result.date, eventId: null, start, end })
+      if (mode === 'create') return openDay({ date: result.date, eventId: null, start, end, anchor: columnAnchor(result.date, y0) })
       if (result.date === init.date && result.start === init.start && result.end === init.end) return
       update((s) => {
         const ev = s.events.find((v) => v.id === init.id)
@@ -200,11 +208,11 @@ function Schedule({ monday }: { monday: string }) {
   })
 
   return (
-    <section aria-label="Horario de la semana" className="mt-8">
-      <div className="mb-3 grid grid-cols-7 gap-1 md:hidden">
+    <section aria-label="Horario de la semana" className="overflow-hidden rounded-xl bg-raise shadow-(--shadow)">
+      <div className="grid grid-cols-7 gap-1 p-2 md:hidden">
         {days.map((d, i) => (
           <button key={d} disabled={!inYear(d)} aria-pressed={i === selected} aria-label={fmtLong(d)} onClick={() => setSelected(i)}
-            className={`flex flex-col items-center rounded-lg py-1.5 transition-colors disabled:opacity-40 ${i === selected ? 'bg-accent text-on-accent' : holidayOn(d) ? 'text-holiday' : ''}`}>
+            className={`flex flex-col items-center rounded-lg py-1.5 transition-colors disabled:opacity-40 ${i === selected ? 'bg-ink text-bg' : d === now ? 'text-gilt' : holidayOn(d) ? 'text-holiday' : ''}`}>
             <span className="text-xs">{WD_SHORT[i]}</span><span className="display text-xl tabular-nums">{Number(d.slice(8))}</span>
             <i className={`size-1 rounded-full ${events.some((e) => e.date === d) ? 'bg-current' : ''}`} />
           </button>
@@ -212,25 +220,25 @@ function Schedule({ monday }: { monday: string }) {
       </div>
 
       <div className="flex">
-        <div className="hidden w-11 shrink-0 md:block" />
+        <div className="hidden w-14 shrink-0 flex-col justify-end pr-2 pb-2 text-right text-[0.6875rem] leading-tight text-muted md:flex">todo el día</div>
         {days.map((d, i) => {
-          const h = holidayOn(d)
+          const h = hidden.has('festivos') ? undefined : holidayOn(d)
           const chips: { id: string; text: string; color: string; event?: boolean }[] = [
             ...(h ? [{ id: d, text: h.name, color: 'var(--holiday)' }] : []),
-            ...state.days.filter((x) => x.date === d).map((x) => ({ id: x.id, text: x.name, color: x.kind === 'cumple' ? 'var(--birthday)' : 'var(--holiday)' })),
+            ...state.days.filter((x) => x.date === d && !hidden.has(x.kind === 'cumple' ? 'cumple' : 'festivos')).map((x) => ({ id: x.id, text: x.name, color: x.kind === 'cumple' ? 'var(--birthday)' : 'var(--holiday)' })),
             ...events.filter((e) => e.date === d && !e.start).map((e) => ({ id: e.id, text: e.title, color: `var(--cat-${e.category})`, event: true })),
           ]
           return (
-            <div key={d} {...dropZone(`h${d}`, d, false)} className={`${col(i)} rounded-t-md pb-2 transition-colors md:px-1 ${over === `h${d}` ? 'bg-hover' : ''}`}>
-              <button disabled={!inYear(d)} onClick={() => openDay({ date: d })} aria-label={`Abrir ${fmtLong(d)}`}
-                className="mb-1 hidden w-full items-baseline gap-2 rounded px-1 py-0.5 text-left transition-colors hover:bg-hover disabled:hover:bg-transparent md:flex">
-                <span className={`display text-3xl leading-tight tabular-nums ${d === now ? 'text-gilt' : h ? 'text-holiday' : ''}`}>{Number(d.slice(8))}</span>
-                <span className="text-muted">{WD_SHORT[i]}</span>
+            <div key={d} {...dropZone(`h${d}`, d, false)} className={`${col(i)} px-2 pb-2 transition-colors md:px-1 ${over === `h${d}` ? 'bg-hover' : ''}`}>
+              <button disabled={!inYear(d)} onClick={(e) => openDay({ date: d, anchor: e.currentTarget.getBoundingClientRect() })} aria-label={`Abrir ${fmtLong(d)}`}
+                className="mt-1.5 mb-1.5 hidden w-full items-center justify-center gap-1.5 rounded-md py-1 transition-colors hover:bg-hover disabled:hover:bg-transparent md:flex">
+                <span className={d === now ? 'font-medium text-gilt' : 'text-muted'}>{WD_SHORT[i]}</span>
+                <span className={`flex h-8 min-w-8 items-center justify-center rounded-full text-xl tabular-nums ${d === now ? 'bg-gilt font-bold text-white' : h ? 'font-semibold text-holiday' : 'font-medium'}`}>{Number(d.slice(8))}</span>
               </button>
               {chips.map((c) => (
                 <button key={c.id} style={{ '--c': c.color } as React.CSSProperties} title={c.text}
-                  onClick={() => openDay(c.event ? { date: d, eventId: c.id } : { date: d })}
-                  className="chip mb-0.5 block w-full truncate rounded px-1.5 py-1 text-left text-xs font-medium">{c.text}</button>
+                  onClick={(e) => openDay({ date: d, anchor: e.currentTarget.getBoundingClientRect(), ...(c.event ? { eventId: c.id } : {}) })}
+                  className="solid mb-0.5 block h-[21px] w-full truncate rounded-[5px] px-1.5 text-left text-xs font-semibold">{c.text}</button>
               ))}
               {state.tasks.filter((t) => t.day === d).map((t) => (
                 <div key={t.id} className="flex items-center gap-1.5 px-1 py-0.5 text-xs" title={t.title}>
@@ -243,12 +251,21 @@ function Schedule({ monday }: { monday: string }) {
         })}
       </div>
 
-      <div ref={grid} className={`flex border-t border-line select-none ${drag ? 'cursor-grabbing' : ''}`}>
-        <div className="relative w-11 shrink-0" style={{ height: hours.length * HOUR }}>
-          {hours.map((h, i) => i > 0 && <span key={h} className="absolute right-2 -translate-y-1/2 text-xs text-muted tabular-nums" style={{ top: i * HOUR }}>{h}:00</span>)}
+      <div ref={grid}
+        onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+        onTouchEnd={(e) => {
+          // En móvil, deslizar pasa de un día a otro.
+          const [dx, dy] = touch.current ? [e.changedTouches[0].clientX - touch.current.x, e.changedTouches[0].clientY - touch.current.y] : [0, 0]
+          const next = selected + (dx < 0 ? 1 : -1)
+          if (Math.abs(dx) > 60 && Math.abs(dy) < 45 && days[next] && inYear(days[next])) setSelected(next)
+        }}
+        className={`flex border-t border-line select-none ${drag ? 'cursor-grabbing' : ''}`}>
+        <div className="relative w-14 shrink-0" style={{ height: hours.length * HOUR }}>
+          {hours.map((h, i) => i > 0 && !(days.includes(now) && Math.abs(clock - h * 60) < 14) && <span key={h} className="absolute right-2 -translate-y-1/2 text-[0.6875rem] text-muted tabular-nums" style={{ top: i * HOUR }}>{h}:00</span>)}
+          {days.includes(now) && clock >= from * 60 && clock <= to * 60 && <span className="absolute right-1.5 -translate-y-1/2 text-[0.6875rem] font-bold text-gilt tabular-nums" style={{ top: ((clock - from * 60) / 60) * HOUR }}>{fromMin(clock)}</span>}
         </div>
         {days.map((d, i) => (
-          <div key={d} data-day={d} {...dropZone(`g${d}`, d, true)} className={`${col(i)} relative transition-colors ${over === `g${d}` ? 'bg-hover' : i > 4 ? 'md:bg-tint' : ''}`}
+          <div key={d} data-day={d} {...dropZone(`g${d}`, d, true)} className={`${col(i)} relative transition-colors ${over === `g${d}` ? 'bg-hover' : i > 4 ? 'md:bg-weekend' : ''}`}
             onPointerDown={(e) => {
               if (!inYear(d)) return
               const min = from * 60 + Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR) * 2) * 30
@@ -258,9 +275,9 @@ function Schedule({ monday }: { monday: string }) {
               if (!inYear(d) || justDragged.current) return
               const y = e.clientY - e.currentTarget.getBoundingClientRect().top
               const min = Math.max(0, from * 60 + Math.floor((y / HOUR) * 2) * 30)
-              openDay({ date: d, eventId: null, start: fromMin(Math.min(min, 1410)) })
+              openDay({ date: d, eventId: null, start: fromMin(Math.min(min, 1410)), anchor: columnAnchor(d, e.clientY) })
             }}>
-            {hours.map((h, k) => k > 0 && <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-line/70" style={{ top: k * HOUR }} />)}
+            {hours.map((h, k) => k > 0 && <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-line/50" style={{ top: k * HOUR }} />)}
             {layout(shown.filter((e) => e.date === d)).map(({ e, lane, lanes }) => {
               const start = toMin(e.start)
               const top = ((start - from * 60) / 60) * HOUR
@@ -270,9 +287,9 @@ function Schedule({ monday }: { monday: string }) {
               return (
                 <button key={e.id} title={active ? undefined : `${e.start}${e.end ? `–${e.end}` : ''} ${e.title}`}
                   onPointerDown={(ev) => begin(ev, 'move', init)}
-                  onClick={(ev) => { ev.stopPropagation(); if (!justDragged.current) openDay({ date: d, eventId: e.id }) }}
+                  onClick={(ev) => { ev.stopPropagation(); if (!justDragged.current) openDay({ date: d, eventId: e.id, anchor: ev.currentTarget.getBoundingClientRect() }) }}
                   style={{ ...catVar(e.category), top: top + 1, height, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
-                  className={`chip group/ev absolute flex flex-col items-start justify-start overflow-hidden rounded-md px-2 py-1 text-left text-xs leading-tight transition-shadow hover:shadow-md ${active ? 'z-[2] cursor-grabbing shadow-xl ring-1 ring-(--c)' : 'cursor-grab'}`}>
+                  className={`chip group/ev absolute flex flex-col items-start justify-start overflow-hidden rounded-[5px] border-l-[3px] border-(--c) px-1.5 py-1 text-left text-xs leading-tight transition-shadow hover:shadow-md ${active ? 'z-[2] cursor-grabbing shadow-xl ring-1 ring-(--c)' : 'cursor-grab'}`}>
                   {active && <span className="whitespace-nowrap tabular-nums">{e.start}{lanes === 1 && `–${fromMin(endOf(e))}`}</span>}
                   <span className={`max-w-full font-medium break-words ${height < 32 ? 'truncate' : ''}`}>{e.title}</span>
                   {height > 55 && lanes === 1 && !active && <span className="tabular-nums">{e.start}{e.end && `–${e.end}`}</span>}
@@ -294,7 +311,7 @@ function Schedule({ monday }: { monday: string }) {
           </div>
         ))}
       </div>
-      <p className="border-t border-line pt-2 text-xs text-muted">
+      <p className="border-t border-line px-4 py-2 text-xs text-muted">
         <span className="md:hidden">Pulsa en un hueco para crear un evento.</span>
         <span className="hidden md:inline">Arrastra sobre un hueco para crear un evento, mueve los que ya tienes o estíralos por abajo. También puedes soltar aquí una tarea para reservarle una hora.</span>
       </p>

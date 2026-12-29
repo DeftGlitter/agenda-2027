@@ -7,6 +7,7 @@
   --bg: #f7f2e6;
   --side: #12382b;
   --tint: #efe8d8;
+  --weekend: #f9f4e8;
   --raise: #fffcf4;
   --hover: #e9e1ce;
   --line: #dcd2bc;
@@ -29,6 +30,7 @@
   --bg: #0e1f18;
   --side: #0a1812;
   --tint: #142a21;
+  --weekend: #152c22;
   --raise: #183126;
   --hover: #24402f;
   --line: #2e4c3e;
@@ -59,6 +61,12 @@
   --on-accent: #12382b;
   --gilt: #ffc04d;
   --holiday: #ffab8f;
+  --day-holiday: #ff8f7a;
+  --cat-trabajo: #7fb0ee;
+  --cat-personal: #56c79b;
+  --cat-salud: #eda45c;
+  --cat-familia: #c39bee;
+  --birthday: #f09bcf;
   color: var(--ink);
 }
 
@@ -66,6 +74,7 @@
   --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-tint: var(--tint);
+  --color-weekend: var(--weekend);
   --color-gilt: var(--gilt);
   --color-side: var(--side);
   --color-raise: var(--raise);
@@ -86,6 +95,7 @@
   button, select, summary { cursor: pointer; }
   button:disabled { cursor: default; }
   ::placeholder { color: var(--muted); opacity: 0.8; }
+  dialog:focus { outline: none; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   h1, h2, h3 { text-wrap: balance; }
   dialog::backdrop { background: rgb(8 24 17 / 0.5); }
@@ -109,6 +119,9 @@
     @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition active:scale-90 hover:bg-hover hover:text-ink disabled:opacity-30;
   }
   .panel { @apply rounded-2xl bg-raise p-5; box-shadow: var(--shadow); }
+  /* Evento de día completo: barra de color pleno. */
+  .solid { background: color-mix(in oklab, var(--c) 93%, black); color: #fff; }
+  [data-theme='dark'] .solid { background: var(--c); color: var(--side); }
   .chip {
     background: color-mix(in oklab, var(--c) 15%, var(--raise));
     color: color-mix(in oklab, var(--c) 72%, var(--ink));
@@ -146,6 +159,9 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::view-transition-old(root), ::view-transition-new(root) { transition: none !important; animation: none !important; }
 }
+
+dialog.popover::backdrop { background: transparent; }
+dialog.popover { filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.5)); }
 
 /* Movimiento: pasar página, abrir diálogos y marcar casillas. */
 @keyframes page-next { from { opacity: 0; transform: translateX(28px); } }

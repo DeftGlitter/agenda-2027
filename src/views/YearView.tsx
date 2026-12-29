@@ -1,21 +1,20 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { memo, useCallback, useMemo, useState, type PointerEvent } from 'react'
-import { Empty, Header, QuickAdd } from '../components/ui'
+import { Empty, QuickAdd } from '../components/ui'
+import { CalendarBar } from '../components/CalendarBar'
 import { GoalBar, GoalDialog } from '../components/Goals'
 import { YearRhythm } from '../components/YearRhythm'
-import { CATEGORIES, catVar, MAX_GOALS, uid } from '../lib/data'
+import { catVar, MAX_GOALS, uid } from '../lib/data'
 import { capital, fmtLong, fmtShort, isoWeek, MONTH_KEYS, monthGrid, monthName, startDay, today, WD_MIN, weekday, WD_SHORT } from '../lib/dates'
 import { goalLabel } from '../lib/score'
 import { HOLIDAYS, holidayOn } from '../lib/holidays'
-import type { Go } from '../lib/route'
+import type { Go, Route } from '../lib/route'
 import { useStore, type DayRequest } from '../store'
-import type { CalEvent, Category, CustomDay, Goal } from '../types'
+import type { CalEvent, CustomDay, Goal } from '../types'
 
-export function YearView({ go }: { go: Go }) {
-  const { state, openDay } = useStore()
-  const [hidden, setHidden] = useState<Set<Category>>(new Set())
+export function YearView({ route, go }: { route: Route; go: Go }) {
+  const { state, openDay, hidden } = useStore()
   const [peek, setPeek] = useState<Peek | null>(null)
-  const toggle = (c: Category) => setHidden((h) => { const n = new Set(h); if (!n.delete(c)) n.add(c); return n })
   const onPeek = useCallback((date: string | null, e?: PointerEvent) => {
     if (!date || !e || e.pointerType !== 'mouse') return setPeek(null)
     const r = e.currentTarget.getBoundingClientRect()
@@ -24,15 +23,14 @@ export function YearView({ go }: { go: Go }) {
   const index = useMemo(() => {
     const map: Index = {}
     for (const e of state.events) if (!hidden.has(e.category)) (map[e.date] ??= { events: [], days: [] }).events.push(e)
-    for (const d of state.days) (map[d.date] ??= { events: [], days: [] }).days.push(d)
+    for (const d of state.days) if (!hidden.has(d.kind === 'cumple' ? 'cumple' : 'festivos')) (map[d.date] ??= { events: [], days: [] }).days.push(d)
     return map
   }, [state.events, state.days, hidden])
 
   return (
     <>
-      <Header title="2027" sub="365 días, del viernes 1 de enero al viernes 31 de diciembre">
-        <button className="btn btn-main" onClick={() => openDay({ date: startDay(), eventId: null })}><Plus size={16} />Añadir fecha</button>
-      </Header>
+      <CalendarBar title="2027" sub="365 días, de viernes a viernes" route={route} go={go} onToday={() => go({ view: 'hoy', day: startDay() })}
+        onAdd={(e) => openDay({ date: startDay(), eventId: null, anchor: e.currentTarget.getBoundingClientRect() })} />
       <Goals />
       <YearRhythm go={go} />
       <section aria-label="Calendario anual" >
@@ -42,17 +40,9 @@ export function YearView({ go }: { go: Go }) {
           <li className="flex items-center gap-1.5"><span className="size-3.5 rounded border border-holiday" />Local o según comunidad</li>
           <li className="flex items-center gap-1.5"><span className="size-3.5 rounded bg-birthday/20" />Cumpleaños</li>
         </ul>
-        <div role="group" aria-label="Eventos visibles" className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((c) => (
-            <button key={c.id} aria-pressed={!hidden.has(c.id)} style={catVar(c.id)} onClick={() => toggle(c.id)}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition active:scale-95 ${hidden.has(c.id) ? 'text-muted line-through opacity-60 hover:bg-hover' : 'bg-raise hover:bg-hover'}`}>
-              <i className="size-1.5 rounded-full bg-(--c)" />{c.name}
-            </button>
-          ))}
-        </div>
         </div>
         <div className="grid grid-cols-1 gap-x-8 gap-y-8 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {MONTH_KEYS.map((key) => <MiniMonth key={key} month={key} index={index} go={go} openDay={openDay} onPeek={onPeek} />)}
+          {MONTH_KEYS.map((key) => <MiniMonth key={key} month={key} index={index} go={go} openDay={openDay} onPeek={onPeek} showHolidays={!hidden.has('festivos')} />)}
         </div>
       </section>
       {peek && <PeekCard peek={peek} entry={index[peek.date]} />}
@@ -88,7 +78,7 @@ function PeekCard({ peek, entry }: { peek: Peek; entry?: Index[string] }) {
   )
 }
 
-const MiniMonth = memo(function MiniMonth({ month, index, go, openDay, onPeek }: { onPeek: (d: string | null, e?: PointerEvent) => void; month: string; index: Index; go: Go; openDay: (d: DayRequest) => void }) {
+const MiniMonth = memo(function MiniMonth({ month, index, go, openDay, onPeek, showHolidays }: { showHolidays: boolean; onPeek: (d: string | null, e?: PointerEvent) => void; month: string; index: Index; go: Go; openDay: (d: DayRequest) => void }) {
   const now = today()
   return (
     <div>
@@ -99,7 +89,7 @@ const MiniMonth = memo(function MiniMonth({ month, index, go, openDay, onPeek }:
       <div className="grid grid-cols-7">
         {monthGrid(month).flat().map((d, i) => {
           if (!d) return <span key={i} />
-          const h = holidayOn(d)
+          const h = showHolidays ? holidayOn(d) : undefined
           const { events = [], days = [] } = index[d] ?? {}
           const local = days.some((x) => x.kind === 'local') || (h && !h.common)
           const birthday = days.some((x) => x.kind === 'cumple')

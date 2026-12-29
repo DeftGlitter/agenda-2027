@@ -65,11 +65,11 @@ export default function App() {
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {route.view === 'hoy' && <Scene />}
       <main ref={main} className="relative h-full overflow-x-hidden overflow-y-auto">
-        <div key={page} className={`page-${route.dir} mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10`}>
+        <div key={page} className={`page-${route.dir} mx-auto px-4 ${route.view === 'mes' || route.view === 'semana' ? 'max-w-[100rem] py-5 md:px-7 md:py-6' : 'max-w-6xl py-6 md:px-10 md:py-10'}`}>
           {route.view === 'hoy' && <TodayView day={route.day} go={go} />}
-          {route.view === 'anual' && <YearView go={go} />}
-          {route.view === 'mes' && <MonthView month={route.month} go={go} />}
-          {route.view === 'semana' && <WeekView key={route.week} monday={route.week} go={go} />}
+          {route.view === 'anual' && <YearView route={route} go={go} />}
+          {route.view === 'mes' && <MonthView route={route} go={go} />}
+          {route.view === 'semana' && <WeekView key={route.week} route={route} go={go} />}
           {route.view === 'revision' && <InboxView monday={route.week} go={go} />}
         </div>
       </main>

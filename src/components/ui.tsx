@@ -1,6 +1,7 @@
 import { Check as CheckIcon, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import type { Anchor } from '../store'
 
 export function Check({ checked, onChange, label, small }: { checked: boolean; onChange: () => void; label: string; small?: boolean }) {
   return (
@@ -26,32 +27,50 @@ export function Progress({ value, label, over }: { value: number; label: string;
 }
 
 /** Diálogo nativo: gestiona el foco y la tecla Escape sin librerías. */
-export function Modal({ title, onClose, children, side }: { title: string; onClose: () => void; children: ReactNode; side?: boolean }) {
+export function Modal({ title, onClose, children, side, anchor }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; anchor?: Anchor }) {
   const ref = useRef<HTMLDialogElement>(null)
   const pressedBackdrop = useRef(false)
-  useEffect(() => {
-    const d = ref.current
-    d?.showModal()
-    return () => d?.close()
-  }, [])
+  const [arrow, setArrow] = useState<{ top: number; side: 'left' | 'right' } | null>(null)
+  useLayoutEffect(() => {
+    const d = ref.current!
+    d.showModal()
+    // showModal enfoca el primer botón (cerrar): se prefiere el campo principal, si lo hay.
+    ;(d.querySelector<HTMLElement>('[data-focus]') ?? d).focus()
+    // Con sitio suficiente se coloca al lado de lo que se ha pulsado; si no, queda centrado.
+    if (anchor && window.innerWidth >= 768) {
+      const [w, h, gap] = [d.offsetWidth, d.offsetHeight, 12]
+      const fitsRight = anchor.right + gap + w < window.innerWidth - 8
+      const left = fitsRight ? anchor.right + gap : anchor.left - gap - w
+      if (left > 8) {
+        const middle = anchor.top + Math.min(anchor.height / 2, 28)
+        const top = Math.max(12, Math.min(middle - 70, window.innerHeight - h - 12))
+        Object.assign(d.style, { margin: '0', inset: 'auto', left: `${left}px`, top: `${top}px` })
+        setArrow({ top: Math.max(16, Math.min(middle - top, h - 16)), side: fitsRight ? 'left' : 'right' })
+      }
+    }
+    return () => d.close()
+  }, []) // eslint-disable-line
   return (
     <dialog
-      ref={ref} aria-label={title}
+      ref={ref} aria-label={title} tabIndex={-1}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onPointerDown={(e) => { pressedBackdrop.current = e.target === ref.current }}
       onClick={(e) => { if (e.target === ref.current && pressedBackdrop.current) onClose() }}
       className={side
         ? 'cover drawer m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-side'
-        : 'm-auto max-h-[90dvh] w-[28rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-raise text-ink shadow-2xl'}
+        : `m-auto max-w-[calc(100vw-2rem)] overflow-visible rounded-xl bg-raise text-ink shadow-2xl ${anchor ? 'popover w-[22rem]' : 'w-[28rem]'}`}
     >
       {side ? children : (
-        <div className="p-5">
+        <>
+        {arrow && <i aria-hidden className={`absolute size-3.5 -translate-y-1/2 rotate-45 rounded-[2px] bg-raise ${arrow.side === 'left' ? '-left-[6px]' : '-right-[6px]'}`} style={{ top: arrow.top }} />}
+        <div className="relative max-h-[90dvh] overflow-y-auto rounded-xl p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
             <h2 className="display text-2xl">{title}</h2>
             <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}><X size={18} /></button>
           </div>
           {children}
         </div>
+        </>
       )}
     </dialog>
   )

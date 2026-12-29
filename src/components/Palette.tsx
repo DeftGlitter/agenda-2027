@@ -12,7 +12,7 @@ interface Option { id: string; icon: ReactNode; label: string; hint: string; run
 
 /** Barra de escritura rápida: crea eventos en lenguaje natural, busca y navega. */
 export function Palette({ route, go, onClose }: { route: Route; go: Go; onClose: () => void }) {
-  const { state, update, openDay } = useStore()
+  const { state, update, openDay, toggleCalendar } = useStore()
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -31,6 +31,7 @@ export function Palette({ route, go, onClose }: { route: Route; go: Go; onClose:
       id: 'event', icon: <CalendarPlus size={17} />, label: `Crear evento «${e.title}»`, hint: `${when(e.date)}${e.start ? `, ${e.start}–${e.end}` : ', todo el día'}`,
       run: () => {
         const { dated: _, ...fields } = e
+        toggleCalendar(e.category, true)
         update((s) => { s.events.push({ id: uid(), notes: '', ...fields }) }, `Evento creado para el ${fmtShort(e.date)}`)
         go({ view: 'semana', week: mondayOf(e.date) })
       },
@@ -59,7 +60,7 @@ export function Palette({ route, go, onClose }: { route: Route; go: Go; onClose:
       run: () => update((s) => { s.notes.unshift({ id: uid(), text: q, createdAt: `${today()}T${new Date().toTimeString().slice(0, 5)}` }) }, 'Nota guardada'),
     })
     return out
-  }, [text, state, route, go, update, openDay])
+  }, [text, state, route, go, update, openDay, toggleCalendar])
 
   const run = (o?: Option) => { if (o) { onClose(); o.run() } }
   const onKey = (e: KeyboardEvent) => {

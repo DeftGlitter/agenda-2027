@@ -5,6 +5,7 @@ import { useInstall } from '../lib/install'
 import type { Go, Route, View } from '../lib/route'
 import { exportBackup, readBackup } from '../lib/storage'
 import { useStore } from '../store'
+import { Calendars } from './Calendars'
 import { MiniCalendar } from './MiniCalendar'
 
 export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[] = [
@@ -74,7 +75,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
           </button>
         ))}
       </nav>
-      <div className="mt-5"><MiniCalendar route={route} go={go} onNavigate={onNavigate} /></div>
+      <div className="mt-5"><MiniCalendar route={route} go={go} onNavigate={onNavigate} /><Calendars /></div>
 
       <div className="mt-auto pt-5">
         {install && <button className={row} onClick={() => { install(); onNavigate?.() }}><Smartphone size={17} />Instalar app</button>}

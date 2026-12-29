@@ -19,13 +19,13 @@ export const byTime = (a: CalEvent, b: CalEvent) => a.start.localeCompare(b.star
 
 export function DayDialog({ request, go }: { request: DayRequest; go: Go }) {
   const { state, update, openDay } = useStore()
-  const { date, eventId } = request
+  const { date, eventId, anchor } = request
   const close = () => openDay(null)
   const editing = state.events.find((e) => e.id === eventId)
 
   if (eventId !== undefined)
     return (
-      <Modal title={editing ? 'Editar evento' : 'Añadir a la agenda'} onClose={close}>
+      <Modal title={editing ? 'Editar evento' : 'Añadir a la agenda'} onClose={close} anchor={anchor}>
         <EventForm request={request} event={editing} onDone={close} />
       </Modal>
     )
@@ -35,7 +35,7 @@ export function DayDialog({ request, go }: { request: DayRequest; go: Go }) {
   const events = state.events.filter((e) => e.date === date).sort(byTime)
   const tasks = state.tasks.filter((t) => t.day === date)
   return (
-    <Modal title={capital(fmtLong(date))} onClose={close}>
+    <Modal title={capital(fmtLong(date))} onClose={close} anchor={anchor}>
       <div className="space-y-1">
         {holiday && (
           <p className="font-medium text-holiday">{holiday.name}{holiday.note && <span className="font-normal text-muted"> · {holiday.note}</span>}</p>
@@ -48,7 +48,7 @@ export function DayDialog({ request, go }: { request: DayRequest; go: Go }) {
           </div>
         ))}
         {events.map((e) => (
-          <button key={e.id} style={catVar(e.category)} onClick={() => openDay({ date, eventId: e.id })}
+          <button key={e.id} style={catVar(e.category)} onClick={() => openDay({ date, eventId: e.id, anchor })}
             className="chip flex w-full items-baseline gap-3 rounded-md px-3 py-2 text-left hover:brightness-95">
             <span className="w-20 shrink-0 text-xs tabular-nums">{e.start ? `${e.start}${e.end ? `–${e.end}` : ''}` : 'Todo el día'}</span>
             <span className="font-medium break-words">{e.title}</span>
@@ -59,14 +59,14 @@ export function DayDialog({ request, go }: { request: DayRequest; go: Go }) {
       </div>
       <div className="mt-5 flex justify-between gap-2">
         <button className="btn btn-line" onClick={() => { go({ view: 'semana', week: mondayOf(date) }); close() }}>Ver semana</button>
-        <button className="btn btn-main" onClick={() => openDay({ date, eventId: null })}><Plus size={16} />Añadir</button>
+        <button className="btn btn-main" onClick={() => openDay({ date, eventId: null, anchor })}><Plus size={16} />Añadir</button>
       </div>
     </Modal>
   )
 }
 
 function EventForm({ request, event, onDone }: { request: DayRequest; event?: CalEvent; onDone: () => void }) {
-  const { update } = useStore()
+  const { update, toggleCalendar } = useStore()
   const [kind, setKind] = useState<Kind>('evento')
   const [title, setTitle] = useState(event?.title ?? '')
   const [date, setDate] = useState(event?.date ?? request.date)
@@ -82,6 +82,8 @@ function EventForm({ request, event, onDone }: { request: DayRequest; event?: Ca
     const name = title.trim()
     if (!name) return setError('Escribe un nombre.')
     if (!inYear(date)) return setError('Elige una fecha de 2027.')
+    // Lo que se acaba de guardar tiene que verse, aunque su calendario estuviera oculto.
+    toggleCalendar(kind === 'evento' ? category : kind === 'local' ? 'festivos' : 'cumple', true)
     if (kind !== 'evento') {
       update((s) => { s.days.push({ id: uid(), name, date, kind }) })
       return onDone()
@@ -108,7 +110,7 @@ function EventForm({ request, event, onDone }: { request: DayRequest; event?: Ca
         </div>
       )}
       <label className="block"><span className="mb-1 block text-muted">Nombre</span>
-        <input autoFocus className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <input data-focus={event ? undefined : true} className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       <label className="block"><span className="mb-1 block text-muted">Fecha</span>
         <input type="date" className="field" min={FIRST_DAY} max={LAST_DAY} value={date} onChange={(e) => setDate(e.target.value)} /></label>
       {kind === 'evento' && (

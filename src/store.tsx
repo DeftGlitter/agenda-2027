@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KEY, load, normalize, save } from './lib/storage'
-import type { State } from './types'
+import type { Category, State } from './types'
 
 interface Toast { message: string; undo?: () => void }
 interface ConfirmRequest { title: string; body: string; action: string; onConfirm: () => void }
 /** `null` abre un evento nuevo; un id, ese evento; `undefined`, solo el resumen del día. */
-export interface DayRequest { date: string; eventId?: string | null; start?: string; end?: string }
+export interface DayRequest { date: string; eventId?: string | null; start?: string; end?: string; anchor?: Anchor }
+/** Rectángulo junto al que se abre la ficha, como en un calendario de escritorio. */
+export interface Anchor { left: number; right: number; top: number; height: number }
+export type CalendarId = Category | 'festivos' | 'cumple'
 
 interface Store {
   state: State
@@ -20,6 +23,9 @@ interface Store {
   setConfirm: (c: ConfirmRequest | null) => void
   dayRequest: DayRequest | null
   openDay: (d: DayRequest | null) => void
+  /** Calendarios ocultos en las vistas; dura lo que dura la sesión. */
+  hidden: ReadonlySet<CalendarId>
+  toggleCalendar: (id: CalendarId, visible?: boolean) => void
 }
 
 const Context = createContext<Store | null>(null)
@@ -30,6 +36,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const [dayRequest, openDay] = useState<DayRequest | null>(null)
+  const [hidden, setHidden] = useState<ReadonlySet<CalendarId>>(new Set())
+  const toggleCalendar = useCallback((id: CalendarId, visible?: boolean) => setHidden((h) => {
+    const next = new Set(h)
+    if (visible ?? h.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  }), [])
   const current = useRef(state)
 
   useEffect(() => setSaved(save(state)), [state])
@@ -73,8 +86,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     state, saved, update, replace: commit, toast,
     notify: (message) => setToast({ message }),
     closeToast: () => setToast(null),
-    confirm, setConfirm, dayRequest, openDay,
-  }), [state, saved, update, commit, toast, confirm, dayRequest])
+    confirm, setConfirm, dayRequest, openDay, hidden, toggleCalendar,
+  }), [hidden, toggleCalendar, state, saved, update, commit, toast, confirm, dayRequest])
 
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

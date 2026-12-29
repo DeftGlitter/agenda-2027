@@ -1,47 +1,85 @@
-import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { CalendarBar } from '../components/CalendarBar'
 import { CheckList } from '../components/CheckList'
 import { byTime } from '../components/DayDialog'
-import { EditableText, Empty, Header, money, MoneyField, Progress, QuickAdd } from '../components/ui'
+import { EditableText, Empty, money, MoneyField, Progress, QuickAdd } from '../components/ui'
 import { emptyMonth, MAX_HABITS, monthOf, uid } from '../lib/data'
-import { addDays, fmtLong, fmtShort, isoWeek, MONTH_KEYS, monthDays, monthGrid, monthName, startDay, today, WD_MIN, WD_SHORT, weekday, mondayOf } from '../lib/dates'
+import { addDays, capital, fmtLong, fmtShort, inYear, isoWeek, MONTH_KEYS, monthDays, monthGrid, monthName, startDay, today, WD_MIN, WD_SHORT, weekday, mondayOf } from '../lib/dates'
 import { holidayOn } from '../lib/holidays'
-import type { Go } from '../lib/route'
+import type { Go, Route } from '../lib/route'
 import { useStore } from '../store'
 
-export function MonthView({ month, go }: { month: string; go: Go }) {
+export function MonthView({ route, go }: { route: Route; go: Go }) {
   const { state, openDay } = useStore()
+  const { month } = route
   const i = MONTH_KEYS.indexOf(month)
   const data = state.months[month] ?? emptyMonth()
-  const events = state.events.filter((e) => e.date.startsWith(month))
+  const base = startDay()
+  const [selected, setSelected] = useState(base.startsWith(month) ? base : `${month}-01`)
+  const move = (n: number) => { const m = MONTH_KEYS[i + n]; if (m) go({ month: m }) }
   return (
     <>
-      <Header title={`${monthName(month)} 2027`} sub={`${events.length} ${events.length === 1 ? 'evento' : 'eventos'}`}>
-        <button className="icon-btn" aria-label="Mes anterior" disabled={i === 0} onClick={() => go({ month: MONTH_KEYS[i - 1] })}><ChevronLeft size={18} /></button>
-        <button className="btn" onClick={() => go({ month: startDay().slice(0, 7) })}>Hoy</button>
-        <button className="icon-btn" aria-label="Mes siguiente" disabled={i === 11} onClick={() => go({ month: MONTH_KEYS[i + 1] })}><ChevronRight size={18} /></button>
-        <button className="btn btn-main ml-2" onClick={() => openDay({ date: startDay().startsWith(month) ? startDay() : `${month}-01`, eventId: null })}><Plus size={16} />Añadir</button>
-      </Header>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <Calendar month={month} go={go} />
-        <div className="grid content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <section className="panel">
-            <h2 className="mb-1.5 text-base font-semibold">Proyectos activos del mes</h2>
-            <CheckList items={data.projects} pick={(s) => monthOf(s, month).projects} placeholder="Nuevo proyecto" empty="Apunta en qué vas a centrarte este mes." />
-          </section>
-          <Budget month={month} />
-        </div>
+      <CalendarBar title={monthName(month)} light="2027" route={route} go={go}
+        onPrev={i > 0 ? () => move(-1) : undefined} onNext={i < 11 ? () => move(1) : undefined}
+        onToday={() => { setSelected(base); go({ month: base.slice(0, 7) }) }}
+        onAdd={(e) => openDay({ date: selected, eventId: null, anchor: e.currentTarget.getBoundingClientRect() })} />
+      <Calendar month={month} go={go} selected={selected} onSelect={setSelected} onMove={move} />
+      <DayList date={selected} />
+      <div className="mt-8 grid items-start gap-6 md:grid-cols-2">
+        <section className="panel">
+          <h2 className="mb-1.5 text-base font-semibold">Proyectos activos del mes</h2>
+          <CheckList items={data.projects} pick={(s) => monthOf(s, month).projects} placeholder="Nuevo proyecto" empty="Apunta en qué vas a centrarte este mes." />
+        </section>
+        <Budget month={month} />
       </div>
       <Habits month={month} />
     </>
   )
 }
 
-function Calendar({ month, go }: { month: string; go: Go }) {
+interface Item { id: string; text: string; color: string; time: string; kind: 'fixed' | 'day' | 'event' }
+
+/** Todo lo que se ve en un día, primero lo de día completo. */
+function useItems() {
+  const { state, hidden } = useStore()
+  return (d: string): Item[] => {
+    const h = hidden.has('festivos') ? undefined : holidayOn(d)
+    return [
+      ...(h ? [{ id: h.date, text: h.name, color: 'var(--holiday)', time: '', kind: 'fixed' as const }] : []),
+      ...state.days.filter((x) => x.date === d && !hidden.has(x.kind === 'cumple' ? 'cumple' : 'festivos'))
+        .map((x) => ({ id: x.id, text: x.name, color: x.kind === 'cumple' ? 'var(--birthday)' : 'var(--holiday)', time: '', kind: 'day' as const })),
+      ...state.events.filter((e) => e.date === d && !hidden.has(e.category)).sort(byTime)
+        .map((x) => ({ id: x.id, text: x.title, color: `var(--cat-${x.category})`, time: x.start, kind: 'event' as const })),
+    ]
+  }
+}
+const colorVar = (c: string) => ({ '--c': c }) as React.CSSProperties
+
+function useWindowHeight() {
+  const [h, setH] = useState(window.innerHeight)
+  useEffect(() => {
+    const on = () => setH(window.innerHeight)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return h
+}
+
+function Calendar({ month, go, selected, onSelect, onMove }: { month: string; go: Go; selected: string; onSelect: (d: string) => void; onMove: (n: number) => void }) {
   const { state, update, openDay } = useStore()
+  const itemsOf = useItems()
   const now = today()
+  const height = useWindowHeight()
   const [dragged, setDragged] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const first = mondayOf(`${month}-01`)
+  const rows = monthGrid(month).length
+  // La rejilla ocupa la ventana, y en cada día caben tantas líneas como permita su altura.
+  const rowHeight = Math.max(104, Math.floor((height - 165) / rows))
+  const room = Math.floor((rowHeight - 36) / 22)
+
   const drop = (date: string) => {
     const item = [...state.events, ...state.days].find((x) => x.id === dragged)
     setDragged(null)
@@ -50,57 +88,84 @@ function Calendar({ month, go }: { month: string; go: Go }) {
     update((s) => { [...s.events, ...s.days].find((x) => x.id === item.id)!.date = date }, `Pasado al ${fmtShort(date)}`)
   }
   return (
-    <section aria-label="Calendario del mes" className="min-w-0 self-start select-none">
-      <div className="grid grid-cols-7 text-xs text-muted md:grid-cols-[2rem_repeat(7,minmax(0,1fr))]">
-        <span className="hidden md:block" />
-        {WD_SHORT.map((d) => <span key={d} className="pb-2 text-center md:pl-2 md:text-left">{d}</span>)}
+    <section aria-label="Calendario del mes" className="overflow-hidden rounded-xl bg-raise shadow-(--shadow) select-none"
+      onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+      onTouchEnd={(e) => {
+        const [dx, dy] = touch.current ? [e.changedTouches[0].clientX - touch.current.x, e.changedTouches[0].clientY - touch.current.y] : [0, 0]
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 45) onMove(dx < 0 ? 1 : -1)
+      }}>
+      <div className="grid grid-cols-7 border-b border-line text-xs font-medium text-muted">
+        {WD_SHORT.map((d) => <span key={d} className="py-2 text-center md:pr-3 md:text-right">{d}</span>)}
       </div>
-      <div className="border-b border-line">
-        {monthGrid(month).map((row) => {
-          const first = row.find(Boolean)!
+      <div className="grid grid-cols-7">
+        {Array.from({ length: rows * 7 }, (_, i) => {
+          const d = addDays(first, i)
+          const wd = i % 7
+          const line = `${i >= 7 ? 'border-t' : ''} border-line/70 ${wd ? 'md:border-l' : ''}`
+          const n = Number(d.slice(8))
+          if (!inYear(d)) return <div key={d} className={`${line} flex h-14 justify-center p-1.5 text-faint tabular-nums md:h-(--row) md:justify-end md:pr-3 ${wd > 4 ? 'md:bg-weekend' : ''}`} style={{ '--row': `${rowHeight}px` } as React.CSSProperties}>{n}</div>
+          const inside = d.startsWith(month)
+          const items = itemsOf(d)
+          const shown = items.length > room ? items.slice(0, room - 1) : items
+          const red = items.some((x) => x.color === 'var(--holiday)')
           return (
-            <div key={first} className="grid grid-cols-7 border-t border-line md:grid-cols-[2rem_repeat(7,minmax(0,1fr))]">
-              <button className="hidden rounded pt-2 text-left align-top text-xs text-muted hover:text-accent md:block" title="Ver la semana"
-                aria-label={`Ver semana ${isoWeek(first)}`} onClick={() => go({ view: 'semana', week: mondayOf(first) })}>
-                <span className="block h-full">S{isoWeek(first)}</span></button>
-              {row.map((d, i) => {
-                if (!d) return <div key={i} className="min-h-14 md:min-h-26 xl:min-h-36" />
-                const h = holidayOn(d)
-                const custom = state.days.filter((x) => x.date === d)
-                const events = state.events.filter((e) => e.date === d).sort(byTime)
-                const red = h || custom.some((x) => x.kind === 'local')
-                const all = [
-                  ...(h ? [{ id: h.date, text: h.name, color: 'var(--holiday)', time: '', kind: 'fixed' }] : []),
-                  ...custom.map((x) => ({ id: x.id, text: x.name, color: x.kind === 'cumple' ? 'var(--birthday)' : 'var(--holiday)', time: '', kind: 'day' })),
-                  ...events.map((x) => ({ id: x.id, text: x.title, color: `var(--cat-${x.category})`, time: x.start, kind: 'event' })),
-                ]
-                const shown = all.length > 3 ? all.slice(0, 2) : all
-                return (
-                  <div key={d} data-date={d} onClick={() => openDay({ date: d })}
-                    onDragOver={(e) => { if (dragged) { e.preventDefault(); setOver(d) } }} onDrop={(e) => { e.preventDefault(); drop(d) }}
-                    className={`group/cell relative flex cursor-pointer transition-colors min-h-14 min-w-0 flex-col items-center gap-0.5 p-1 text-left hover:bg-hover md:min-h-26 xl:min-h-36 md:items-stretch md:border-l md:border-line ${over === d ? 'bg-hover ring-2 ring-gilt ring-inset' : i > 4 ? 'md:bg-tint' : ''}`}>
-                    <button aria-label={`${fmtLong(d)}${all.length ? `: ${all.map((x) => x.text).join(', ')}` : ''}`} className={`flex size-7 items-center justify-center rounded-md text-[0.9375rem] font-medium tabular-nums ${d === now ? 'bg-accent font-semibold text-on-accent' : red ? 'font-semibold text-holiday' : i > 4 ? 'text-muted' : ''}`}>{Number(d.slice(8))}</button>
-                    <Plus size={14} aria-hidden className="absolute top-2.5 right-2 hidden text-gilt opacity-0 transition-opacity group-hover/cell:opacity-100 md:block" />
-                    {shown.map((x) => (
-                      <span key={x.id} style={{ '--c': x.color } as React.CSSProperties} title={x.text} draggable={x.kind !== 'fixed'}
-                        onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', x.text); setDragged(x.id) }}
-                        onDragEnd={() => { setDragged(null); setOver(null) }}
-                        onClick={(e) => { if (x.kind === 'event') { e.stopPropagation(); openDay({ date: d, eventId: x.id }) } }}
-                        className={`chip hidden ${x.kind !== 'fixed' ? 'cursor-grab transition hover:brightness-95 active:cursor-grabbing' : ''} ${dragged === x.id ? 'opacity-40' : ''} truncate rounded px-1.5 py-0.5 text-xs font-medium md:block`}>
-                        {x.time && <span className="mr-1 font-normal tabular-nums">{x.time}</span>}{x.text}
-                      </span>
-                    ))}
-                    {all.length > shown.length && <span className="hidden px-1.5 text-xs text-muted md:block">y {all.length - shown.length} más</span>}
-                    <span className="flex gap-0.5 md:hidden">
-                      {all.slice(0, 4).map((x) => <i key={x.id} className="size-1.5 rounded-full" style={{ background: x.color }} />)}
-                    </span>
-                  </div>
-                )
-              })}
+            <div key={d} data-date={d} style={{ '--row': `${rowHeight}px` } as React.CSSProperties}
+              onClick={(e) => {
+                onSelect(d)
+                if (window.innerWidth >= 768) openDay({ date: d, anchor: e.currentTarget.getBoundingClientRect() })
+              }}
+              onDragOver={(e) => { if (dragged) { e.preventDefault(); setOver(d) } }} onDrop={(e) => { e.preventDefault(); drop(d) }}
+              className={`${line} group/cell relative flex h-14 min-w-0 cursor-pointer flex-col items-center gap-px p-1 transition-colors md:h-(--row) md:items-stretch md:px-1.5 md:hover:bg-hover/50 ${over === d ? 'bg-hover ring-2 ring-gilt ring-inset' : wd > 4 ? 'md:bg-weekend' : ''} ${inside ? '' : 'opacity-45'}`}>
+              <div className="flex shrink-0 items-center justify-between md:mb-0.5">
+                {wd === 0 || d === first
+                  ? <button className="hidden rounded px-1 text-[0.6875rem] text-muted opacity-0 transition-opacity group-hover/cell:opacity-100 hover:text-accent focus-visible:opacity-100 md:block" aria-label={`Ver semana ${isoWeek(d)}`} onClick={(e) => { e.stopPropagation(); go({ view: 'semana', week: d }) }}>Semana {isoWeek(d)}</button>
+                  : <span className="hidden md:block" />}
+                <button aria-label={`${fmtLong(d)}${items.length ? `: ${items.map((x) => x.text).join(', ')}` : ''}`}
+                  className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[0.9375rem] tabular-nums ${d === now ? 'bg-gilt font-bold text-white' : d === selected ? 'max-md:bg-ink max-md:font-semibold max-md:text-bg' : ''} ${d !== now && !(d === selected) && red ? 'font-semibold text-holiday' : d !== now && red ? 'font-semibold md:text-holiday' : wd > 4 && d !== now ? 'text-muted' : ''}`}>
+                  {n}{n === 1 && !inside && <span className="ml-1 hidden md:inline">{fmtShort(d).split(' ')[1]}</span>}
+                </button>
+              </div>
+              {shown.map((x) => (
+                <span key={x.id} style={colorVar(x.color)} title={`${x.time ? `${x.time} ` : ''}${x.text}`} draggable={x.kind !== 'fixed'}
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', x.text); setDragged(x.id) }}
+                  onDragEnd={() => { setDragged(null); setOver(null) }}
+                  onClick={(e) => { if (x.kind === 'event') { e.stopPropagation(); openDay({ date: d, eventId: x.id, anchor: e.currentTarget.getBoundingClientRect() }) } }}
+                  className={`item hidden h-[21px] shrink-0 items-center gap-1.5 rounded-[5px] px-1.5 text-xs md:flex ${x.time ? 'transition-colors hover:bg-hover' : 'solid font-semibold'} ${x.kind !== 'fixed' ? 'cursor-grab active:cursor-grabbing' : ''} ${dragged === x.id ? 'opacity-40' : ''}`}>
+                  {x.time && <i className="size-2 shrink-0 rounded-full bg-(--c)" />}
+                  <span className="min-w-0 flex-1 truncate font-medium">{x.text}</span>
+                  {x.time && <span className="hidden shrink-0 text-[0.6875rem] text-muted tabular-nums xl:inline">{x.time}</span>}
+                </span>
+              ))}
+              {items.length > shown.length && <span className="hidden px-1.5 text-xs font-medium text-muted md:block">{items.length - shown.length} más</span>}
+              <span className="flex gap-0.5 md:hidden">
+                {items.slice(0, 4).map((x) => <i key={x.id} className="size-1.5 rounded-full" style={{ background: x.color }} />)}
+              </span>
             </div>
           )
         })}
       </div>
+    </section>
+  )
+}
+
+/** En el móvil, la agenda del día elegido aparece bajo el calendario. */
+function DayList({ date }: { date: string }) {
+  const { openDay } = useStore()
+  const items = useItems()(date)
+  return (
+    <section aria-label="Día elegido" className="mt-5 md:hidden">
+      <h2 className="mb-1 text-base font-semibold">{capital(fmtLong(date))}</h2>
+      {!items.length && <Empty>Nada previsto. Pulsa + para añadir algo.</Empty>}
+      <ul className="divide-y divide-line">
+        {items.map((x) => (
+          <li key={x.id}>
+            <button style={colorVar(x.color)} onClick={() => openDay(x.kind === 'event' ? { date, eventId: x.id } : { date })} className="flex w-full items-center gap-3 py-2.5 text-left">
+              <i className="h-8 w-1 shrink-0 rounded-full bg-(--c)" /><span className="min-w-0 flex-1 font-medium break-words">{x.text}</span>
+              <span className="text-muted tabular-nums">{x.time || 'Todo el día'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
