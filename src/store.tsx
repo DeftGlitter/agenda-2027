@@ -1,0 +1,86 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { KEY, load, normalize, save } from './lib/storage'
+import type { State } from './types'
+
+interface Toast { message: string; undo?: () => void }
+interface ConfirmRequest { title: string; body: string; action: string; onConfirm: () => void }
+/** `null` abre un evento nuevo; un id, ese evento; `undefined`, solo el resumen del día. */
+export interface DayRequest { date: string; eventId?: string | null; start?: string }
+
+interface Store {
+  state: State
+  saved: boolean
+  /** Modifica un borrador del estado. Con `undoMessage` ofrece deshacer el cambio. */
+  update: (recipe: (draft: State) => void, undoMessage?: string) => void
+  replace: (next: State, message: string) => void
+  toast: Toast | null
+  notify: (message: string) => void
+  closeToast: () => void
+  confirm: ConfirmRequest | null
+  setConfirm: (c: ConfirmRequest | null) => void
+  dayRequest: DayRequest | null
+  openDay: (d: DayRequest | null) => void
+}
+
+const Context = createContext<Store | null>(null)
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState(load)
+  const [saved, setSaved] = useState(true)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
+  const [dayRequest, openDay] = useState<DayRequest | null>(null)
+  const current = useRef(state)
+
+  useEffect(() => setSaved(save(state)), [state])
+
+  const commit = useCallback((next: State, message?: string) => {
+    const previous = current.current
+    current.current = next
+    setState(next)
+    // Deshacer solo vale mientras no haya cambios posteriores que se perderían.
+    setToast(message ? { message, undo: () => { current.current = previous; setState(previous); setToast(null) } } : null)
+  }, [])
+
+  const update = useCallback((recipe: (d: State) => void, undoMessage?: string) => {
+    const draft = structuredClone(current.current)
+    recipe(draft)
+    commit(draft, undoMessage)
+  }, [commit])
+
+  // Mantiene sincronizadas varias pestañas abiertas.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY || !e.newValue) return
+      try {
+        const next = normalize(JSON.parse(e.newValue))
+        current.current = next
+        setState(next)
+        setToast(null)
+      } catch { /* se ignora un valor ilegible */ }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 7000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const value = useMemo<Store>(() => ({
+    state, saved, update, replace: commit, toast,
+    notify: (message) => setToast({ message }),
+    closeToast: () => setToast(null),
+    confirm, setConfirm, dayRequest, openDay,
+  }), [state, saved, update, commit, toast, confirm, dayRequest])
+
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+
+export function useStore() {
+  const store = useContext(Context)
+  if (!store) throw new Error('useStore necesita StoreProvider')
+  return store
+}

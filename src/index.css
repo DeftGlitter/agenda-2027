@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f5f6f8;
+  --raise: #ffffff;
+  --hover: #eef0f3;
+  --line: #e3e6ea;
+  --ink: #1c2026;
+  --muted: #5d6570;
+  --faint: #a3aab4;
+  --accent: #2463c7;
+  --on-accent: #ffffff;
+  --holiday: #c23a2e;
+  --birthday: #b83280;
+  --cat-trabajo: #2f6fd6;
+  --cat-personal: #1b8a63;
+  --cat-salud: #bd6a12;
+  --cat-familia: #7d4fc4;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1a1c20;
+  --side: #141619;
+  --raise: #24272c;
+  --hover: #2a2e34;
+  --line: #31353c;
+  --ink: #e8eaed;
+  --muted: #a0a7b1;
+  --faint: #636a75;
+  --accent: #7aa9f7;
+  --on-accent: #10203a;
+  --holiday: #f28779;
+  --birthday: #ee8bc0;
+  --cat-trabajo: #7aa9f7;
+  --cat-personal: #5fc79c;
+  --cat-salud: #e5a35a;
+  --cat-familia: #b497ee;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-raise: var(--raise);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-holiday: var(--holiday);
+  --color-birthday: var(--birthday);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-bg text-ink font-sans text-sm antialiased; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: default; }
+  ::placeholder { color: var(--muted); opacity: 0.8; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+}
+
+@layer components {
+  .field {
+    @apply w-full min-w-0 rounded-md border border-line bg-bg px-2.5 py-1.5 text-ink;
+  }
+  /* Campo sin borde que se edita "en el sitio", como en Notion. */
+  .plain {
+    @apply w-full min-w-0 rounded bg-transparent px-1.5 py-1 -mx-1.5 text-ink hover:bg-hover focus:bg-hover;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium whitespace-nowrap hover:bg-hover disabled:opacity-40;
+  }
+  .btn-line { @apply border border-line; }
+  .btn-main { @apply bg-accent text-on-accent hover:bg-accent hover:brightness-110; }
+  .icon-btn {
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink disabled:opacity-30;
+  }
+  .panel { @apply rounded-xl border border-line p-4; }
+  .chip {
+    background: color-mix(in oklab, var(--c) 13%, var(--bg));
+    color: color-mix(in oklab, var(--c) 72%, var(--ink));
+  }
+}
+
+/* Barra de progreso que se arrastra para actualizar una meta. */
+.progress {
+  --track: linear-gradient(to right, var(--accent) var(--v), var(--hover) var(--v));
+  appearance: none;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+.progress::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+.progress::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+.progress::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: -4px;
+  border: 2px solid var(--accent); border-radius: 50%; background: var(--bg);
+}
+.progress::-moz-range-thumb {
+  box-sizing: border-box; width: 14px; height: 14px;
+  border: 2px solid var(--accent); border-radius: 50%; background: var(--bg);
+}
+
+/* Acciones secundarias: aparecen al pasar el ratón, siempre visibles en táctil. */
+@media (hover: hover) {
+  .reveal { opacity: 0; }
+  .group:hover .reveal, .group:focus-within .reveal { opacity: 1; }
+}
+/* iOS amplía la página al enfocar campos de menos de 16px. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

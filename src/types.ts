@@ -1,0 +1,53 @@
+export type Category = 'trabajo' | 'personal' | 'salud' | 'familia'
+export type Priority = 'alta' | 'media' | 'baja'
+export type DayKind = 'local' | 'cumple'
+
+/** Todas las fechas se guardan como texto ISO `AAAA-MM-DD`; las horas como `HH:MM`. */
+export interface CalEvent {
+  id: string
+  title: string
+  date: string
+  start: string
+  end: string
+  category: Category
+  notes: string
+}
+export interface CustomDay { id: string; name: string; date: string; kind: DayKind }
+export interface Goal { id: string; title: string; progress: number }
+export interface Task {
+  id: string
+  title: string
+  priority: Priority
+  done: boolean
+  /** Lunes de la semana a la que pertenece. */
+  week: string
+  /** Día concreto, o vacío si vale cualquier día de la semana. */
+  day: string
+}
+export interface CheckItem { id: string; text: string; done: boolean }
+export interface TopItem { text: string; done: boolean }
+export interface Habit { id: string; name: string }
+export interface Note { id: string; text: string; createdAt: string }
+export interface Review { worked: string; adjust: string; steps: boolean[] }
+export interface WeekData { top: TopItem[]; menu: string[]; shopping: CheckItem[]; review: Review }
+export interface Expense { id: string; name: string; planned: number; spent: number }
+export interface MonthData {
+  projects: CheckItem[]
+  budget: { income: number; goal: number; saved: number; expenses: Expense[] }
+  balance: { highlight: string; lesson: string; focus: string; rating: number }
+}
+export interface State {
+  version: 1
+  /** Lunes alrededor del cual se crearon los ejemplos; null cuando ya no hay. */
+  demoAnchor: string | null
+  goals: Goal[]
+  events: CalEvent[]
+  days: CustomDay[]
+  tasks: Task[]
+  habits: Habit[]
+  /** Fechas cumplidas por hábito. */
+  habitLog: Record<string, string[]>
+  weeks: Record<string, WeekData>
+  months: Record<string, MonthData>
+  notes: Note[]
+}

@@ -1,0 +1,40 @@
+import type { Category, MonthData, Priority, State, WeekData } from '../types'
+
+export const CATEGORIES: { id: Category; name: string }[] = [
+  { id: 'trabajo', name: 'Trabajo' },
+  { id: 'personal', name: 'Personal' },
+  { id: 'salud', name: 'Salud' },
+  { id: 'familia', name: 'Familia' },
+]
+export const PRIORITIES: { id: Priority; name: string }[] = [
+  { id: 'alta', name: 'Alta' },
+  { id: 'media', name: 'Media' },
+  { id: 'baja', name: 'Baja' },
+]
+export const MAX_GOALS = 5
+export const MAX_HABITS = 5
+export const REVIEW_STEPS = 5
+
+export const catVar = (c: Category) => ({ '--c': `var(--cat-${c})` }) as React.CSSProperties
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+
+export const emptyWeek = (): WeekData => ({
+  top: Array.from({ length: 3 }, () => ({ text: '', done: false })),
+  menu: Array<string>(7).fill(''),
+  shopping: [],
+  review: { worked: '', adjust: '', steps: Array<boolean>(REVIEW_STEPS).fill(false) },
+})
+export const emptyMonth = (): MonthData => ({
+  projects: [],
+  budget: { income: 0, goal: 0, saved: 0, expenses: [] },
+  balance: { highlight: '', lesson: '', focus: '', rating: 0 },
+})
+export const emptyState = (): State => ({
+  version: 1, demoAnchor: null, goals: [], events: [], days: [], tasks: [],
+  habits: [], habitLog: {}, weeks: {}, months: {}, notes: [],
+})
+
+/** Devuelve la semana o el mes dentro del borrador, creándolo si aún no existe. */
+export const weekOf = (s: State, monday: string) => (s.weeks[monday] ??= emptyWeek())
+export const monthOf = (s: State, key: string) => (s.months[key] ??= emptyMonth())
