@@ -24,7 +24,7 @@ Abre la web publicada en Chrome (Android) y pulsa **Instalar app** en el menú d
 cd android && AGENDA_KEYSTORE=/ruta/agenda-2027.keystore AGENDA_KEYSTORE_PASSWORD=... gradle assembleRelease
 ```
 
-El APK firmado está en `public/agenda-2027.apk` y se descarga de <https://deftglitter.github.io/agenda-2027/agenda-2027.apk>. **Actions → Publicar release con el APK → Run workflow** lo publica además como release.
+El APK firmado está en `public/agenda-2027.apk` y se descarga de <https://deftglitter.github.io/agenda-2027/agenda-2027.apk>. Al subir uno nuevo a `main`, GitHub Actions comprueba su firma y publica la release.
 
 La clave de firma no está en el repositorio. Para publicar una versión nueva del APK hay que usar la misma clave y subir `versionCode`. La barra de dirección desaparece cuando `https://deftglitter.github.io/.well-known/assetlinks.json` contiene la huella de esa clave.
 

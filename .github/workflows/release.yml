@@ -1,7 +1,14 @@
 name: Publicar release con el APK
 
-# Se lanza a mano desde la pestaña Actions. Adjunta el APK ya firmado de public/.
+# Como en GrabadoraTexto: al subir un APK nuevo a main, GitHub publica la release sola.
+# Los cambios de la web no necesitan APK nuevo, así que no la lanzan. El APK llega ya firmado.
 on:
+  push:
+    branches: [main]
+    paths:
+      - public/agenda-2027.apk
+      - android/NOTAS.md
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
