@@ -36,12 +36,21 @@ Los gestos de arrastre son para ratón; en táctil se usan los formularios.
 - **Exportar copia** descarga un JSON con todo; **Importar copia** sustituye el contenido actual por el de un JSON exportado.
 - Borrar los datos de navegación borra también la agenda. Exporta una copia de vez en cuando.
 
+## Sincronizar dispositivos
+
+Opcional, con Firebase (Google Auth y Firestore). Hasta que alguien pulsa **Sincronizar dispositivos** no se contacta con Google. La agenda se guarda por piezas en `users/{uid}/agenda`, de modo que dos dispositivos pueden cambiar cosas distintas sin pisarse; si cambian la misma, queda la última. Bienestar solo se sube si se activa.
+
+La configuración de `src/lib/cloud.ts` es pública por diseño: el acceso lo deciden las reglas de Firestore, que se gestionan en la consola de Firebase. Para probar con el emulador (auth en 9099, Firestore en 8085), compila con `VITE_EMULATOR=1`.
+
 ## Estructura
 
 ```
 src/
   types.ts            Modelo de datos
   store.tsx           Estado, guardado automático y deshacer
+  sync.tsx            Sincronización entre dispositivos
+  lib/flat.ts         Agenda por piezas y sus diferencias
+  lib/cloud.ts        Firebase; se descarga solo si hace falta
   lib/dates.ts        Calendario de 2027 (semanas de lunes a domingo, ISO 8601)
   lib/holidays.ts     Festivos nacionales
   lib/demo.ts         Datos de ejemplo y su limpieza

@@ -16,6 +16,10 @@ interface Store {
   /** Modifica un borrador del estado. Con `undoMessage` ofrece deshacer el cambio. */
   update: (recipe: (draft: State) => void, undoMessage?: string) => void
   replace: (next: State, message: string) => void
+  /** Aplica cambios llegados de otro dispositivo, sin ofrecer deshacerlos. */
+  receive: (next: State) => void
+  /** Estado más reciente, también fuera del ciclo de React. */
+  latest: () => State
   toast: Toast | null
   notify: (message: string) => void
   closeToast: () => void
@@ -61,6 +65,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     commit(draft, undoMessage)
   }, [commit])
 
+  const receive = useCallback((next: State) => {
+    current.current = next
+    setState(next)
+    setToast((t) => (t?.undo ? null : t))
+  }, [])
+  const notify = useCallback((message: string) => setToast({ message }), [])
+  const latest = useCallback(() => current.current, [])
+
   // Mantiene sincronizadas varias pestañas abiertas.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -83,11 +95,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [toast])
 
   const value = useMemo<Store>(() => ({
-    state, saved, update, replace: commit, toast,
-    notify: (message) => setToast({ message }),
+    state, saved, update, replace: commit, receive, latest, toast,
+    notify,
     closeToast: () => setToast(null),
     confirm, setConfirm, dayRequest, openDay, hidden, toggleCalendar,
-  }), [hidden, toggleCalendar, state, saved, update, commit, toast, confirm, dayRequest])
+  }), [hidden, toggleCalendar, receive, latest, notify, notify, state, saved, update, commit, toast, confirm, dayRequest])
 
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

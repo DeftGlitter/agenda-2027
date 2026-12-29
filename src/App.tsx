@@ -4,6 +4,7 @@ import { DayDialog } from './components/DayDialog'
 import { Scene } from './components/Scene'
 import { Palette } from './components/Palette'
 import { NAV, Sidebar } from './components/Sidebar'
+import { SyncDialog } from './components/SyncDialog'
 import { Modal } from './components/ui'
 import { addDays, FIRST_WEEK, inYear, LAST_WEEK, MONTH_KEYS, startDay, today, weekDays } from './lib/dates'
 import { useRoute, type View } from './lib/route'
@@ -23,6 +24,7 @@ export default function App() {
   const { route, go } = useRoute()
   const { toast, closeToast, confirm, setConfirm, dayRequest, openDay } = useStore()
   const [menu, setMenu] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [palette, setPalette] = useState(false)
   const main = useRef<HTMLElement>(null)
 
@@ -76,7 +78,7 @@ export default function App() {
   return (
     <div className="flex h-dvh flex-col md:flex-row">
       <aside className="hidden w-60 shrink-0 overflow-y-auto cover bg-side md:block">
-        <Sidebar route={route} go={go} onSearch={() => setPalette(true)} />
+        <Sidebar route={route} go={go} onSearch={() => setPalette(true)} onSync={() => setSyncing(true)} />
       </aside>
       <div className="cover flex items-center bg-side px-4 py-1.5 md:hidden">
         <span className="flex-1 text-muted">Agenda <span className="display text-xl text-gilt">2027</span></span>
@@ -111,10 +113,11 @@ export default function App() {
 
       {menu && (
         <Modal side title="Menú" onClose={() => setMenu(false)}>
-          <Sidebar route={route} go={go} onSearch={() => setPalette(true)} onNavigate={() => setMenu(false)} />
+          <Sidebar route={route} go={go} onSearch={() => setPalette(true)} onSync={() => setSyncing(true)} onNavigate={() => setMenu(false)} />
         </Modal>
       )}
       {dayRequest && <DayDialog key={`${dayRequest.date}/${dayRequest.eventId}`} request={dayRequest} go={go} />}
+      {syncing && <SyncDialog onClose={() => setSyncing(false)} />}
       {palette && <Palette route={route} go={go} onClose={() => setPalette(false)} />}
       {confirm && (
         <Modal title={confirm.title} onClose={() => setConfirm(null)}>

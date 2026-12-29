@@ -5,6 +5,8 @@ import { MAX_METRICS } from './wellbeing'
 import { buildDemo, demoMonday } from './demo'
 
 export const KEY = 'agenda2027.data'
+/** Última versión confirmada por la nube. Sirve para saber qué cambió aquí desde entonces. */
+export const SYNC_KEY = 'agenda2027.sync'
 
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {})
@@ -32,7 +34,7 @@ export function normalize(raw: unknown): State {
   const validWeek = (w: unknown): w is string => isDate(w) && mondayOf(w) === w && w >= FIRST_WEEK && w <= LAST_WEEK
 
   s.demoAnchor = validWeek(r.demoAnchor) ? r.demoAnchor : null
-  s.goals = list(r.goals).slice(0, MAX_GOALS).map((g) => ({ id: id(g.id), title: str(g.title), progress: Math.round(num(g.progress, 100)), current: num(g.current), target: num(g.target), unit: str(g.unit) }))
+  s.goals = list(r.goals).slice(0, MAX_GOALS * 4).map((g) => ({ id: id(g.id), title: str(g.title), progress: Math.round(num(g.progress, 100)), current: num(g.current), target: num(g.target), unit: str(g.unit) }))
   for (const e of list(r.events)) {
     if (!isDate(e.date) || !inYear(e.date) || !str(e.title)) continue
     const start = isTime(e.start) ? e.start : ''
@@ -49,7 +51,7 @@ export function normalize(raw: unknown): State {
         week: t.week, day: isDate(t.day) && mondayOf(t.day) === t.week ? t.day : '',
       })
   const log = obj(r.habitLog)
-  for (const h of list(r.habits).slice(0, MAX_HABITS)) {
+  for (const h of list(r.habits).slice(0, MAX_HABITS * 4)) {
     const habit = { id: id(h.id), name: str(h.name) }
     const dates = log[str(h.id)]
     s.habits.push(habit)
@@ -94,7 +96,7 @@ export function normalize(raw: unknown): State {
     }
   // Las agendas anteriores a esta función empiezan con los datos por defecto.
   if (Array.isArray(r.metrics))
-    s.metrics = list(r.metrics).slice(0, MAX_METRICS).filter((m) => str(m.name)).map((m) => ({
+    s.metrics = list(r.metrics).slice(0, MAX_METRICS * 4).filter((m) => str(m.name)).map((m) => ({
       id: id(m.id), name: str(m.name), emoji: str(m.emoji).slice(0, 16), kind: m.kind === 'cantidad' ? 'cantidad' : 'escala', unit: str(m.unit),
       better: m.better === 'bajo' ? 'bajo' : m.better === 'neutro' ? 'neutro' : 'alto',
     }))
@@ -119,6 +121,8 @@ export function load(): State {
       if (raw) localStorage.setItem(`${KEY}.dañado`, raw)
     } catch { /* sin acceso a localStorage */ }
   }
+  // Sin agenda local, la referencia de la nube no vale: haría pasar lo que falta por borrado.
+  try { localStorage.removeItem(SYNC_KEY) } catch { /* sin acceso a localStorage */ }
   return buildDemo(demoMonday())
 }
 

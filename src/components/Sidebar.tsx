@@ -1,10 +1,11 @@
-import { CalendarDays, CalendarRange, HeartPulse, ListTodo, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, Cloud, CloudOff, HeartPulse, ListTodo, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
 import { useInstall } from '../lib/install'
 import type { Go, Route, View } from '../lib/route'
 import { exportBackup, readBackup } from '../lib/storage'
 import { useStore } from '../store'
+import { STATUS_TEXT, useSync } from '../sync'
 import { Calendars } from './Calendars'
 import { MiniCalendar } from './MiniCalendar'
 
@@ -35,10 +36,11 @@ function useTheme() {
   return { theme, toggle }
 }
 
-export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go: Go; onNavigate?: () => void; onSearch: () => void }) {
+export function Sidebar({ route, go, onNavigate, onSearch, onSync }: { route: Route; go: Go; onNavigate?: () => void; onSearch: () => void; onSync: () => void }) {
   const { state, saved, update, replace, notify, setConfirm } = useStore()
   const { theme, toggle } = useTheme()
   const install = useInstall()
+  const sync = useSync()
   const { view } = route
   const file = useRef<HTMLInputElement>(null)
 
@@ -50,7 +52,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
       const next = await readBackup(chosen)
       setConfirm({
         title: '¿Importar esta copia?',
-        body: `Sustituirá todo lo que hay ahora en la agenda por el contenido de «${chosen.name}»: ${next.events.length} eventos, ${next.tasks.length} tareas y ${next.notes.length} notas.`,
+        body: `Sustituirá todo lo que hay ahora en la agenda por el contenido de «${chosen.name}»: ${next.events.length} eventos, ${next.tasks.length} tareas y ${next.notes.length} notas.${sync.email ? ' También cambiará en tus otros dispositivos.' : ''}`,
         action: 'Importar copia',
         onConfirm: () => replace(next, 'Copia importada'),
       })
@@ -100,9 +102,10 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
           <button className={tool} aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'} onClick={toggle}>{theme === 'dark' ? <SunMedium size={17} /> : <Moon size={17} />}{theme === 'dark' ? 'Claro' : 'Oscuro'}</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={onFile} aria-label="Archivo de copia" />
-        <p role="status" className={`px-2.5 pt-3 text-xs ${saved ? 'text-muted' : 'font-medium text-holiday'}`}>
-          {saved ? 'Guardado en este navegador' : 'No se puede guardar en este navegador. Exporta una copia para no perder los cambios.'}
-        </p>
+        <button className={`${row} mt-1 !text-xs`} onClick={() => { onNavigate?.(); onSync() }}>
+          {sync.status === 'off' ? <CloudOff size={16} className="shrink-0" /> : <Cloud size={16} className={`shrink-0 ${sync.status === 'error' ? 'text-holiday' : 'text-gilt'}`} />}
+          <span aria-live="polite">{!saved ? 'No se puede guardar aquí. Exporta una copia para no perder los cambios.' : sync.status === 'off' ? 'Sincronizar dispositivos' : STATUS_TEXT[sync.status]}</span>
+        </button>
       </div>
     </div>
   )
