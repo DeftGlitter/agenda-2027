@@ -1,8 +1,9 @@
-import { Trash2, X } from 'lucide-react'
+import { Pencil, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { CalendarBar } from '../components/CalendarBar'
 import { CheckList } from '../components/CheckList'
 import { byTime } from '../components/DayDialog'
+import { HabitsDialog } from '../components/HabitsDialog'
 import { EditableText, Empty, money, MoneyField, Progress, QuickAdd } from '../components/ui'
 import { emptyMonth, MAX_HABITS, monthOf, uid } from '../lib/data'
 import { addDays, capital, fmtLong, fmtShort, inYear, isoWeek, MONTH_KEYS, monthDays, monthGrid, monthName, startDay, today, WD_MIN, WD_SHORT, weekday, mondayOf } from '../lib/dates'
@@ -230,6 +231,7 @@ function Budget({ month }: { month: string }) {
 function Habits({ month }: { month: string }) {
   const { state, update } = useStore()
   const days = monthDays(month)
+  const [editing, setEditing] = useState(false)
   const now = today()
   const mark = (id: string, d: string, on: boolean) => update((s) => {
     const log = (s.habitLog[id] ??= [])
@@ -254,7 +256,11 @@ function Habits({ month }: { month: string }) {
   }
   return (
     <section className="panel mt-6">
-      <h2 className="text-base font-semibold">Hábitos</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">Hábitos</h2>
+        <button className="btn !px-2 !py-1" onClick={() => setEditing(true)}><Pencil size={14} />Editar</button>
+      </div>
+      {editing && <HabitsDialog onClose={() => setEditing(false)} />}
       <p className="mb-2 text-muted">Marca cada día que cumplas, o arrastra el ratón para marcar varios seguidos.</p>
       {!state.habits.length && <Empty>Empieza con uno o dos hábitos fáciles de mantener.</Empty>}
       {state.habits.length > 0 && (
@@ -307,7 +313,7 @@ function Habits({ month }: { month: string }) {
       )}
       {state.habits.length < MAX_HABITS
         ? <div className="max-w-md"><QuickAdd placeholder="Nuevo hábito" onAdd={(name) => update((s) => { const id = uid(); s.habits.push({ id, name }); s.habitLog[id] = [] })} /></div>
-        : <p className="mt-2 text-xs text-muted">Tienes 5 hábitos, el máximo. Elimina uno para añadir otro.</p>}
+        : <p className="mt-2 text-xs text-muted">Has llegado al máximo de {MAX_HABITS} hábitos.</p>}
     </section>
   )
 }

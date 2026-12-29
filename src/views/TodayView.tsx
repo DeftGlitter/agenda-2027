@@ -2,8 +2,9 @@ import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
 import { memo, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { byTime } from '../components/DayDialog'
 import { GoalBar, GoalDialog } from '../components/Goals'
+import { HabitsDialog } from '../components/HabitsDialog'
 import { Check } from '../components/ui'
-import { catVar, MAX_GOALS, MAX_HABITS, uid } from '../lib/data'
+import { catVar, MAX_GOALS, uid } from '../lib/data'
 import { addDays, capital, FIRST_DAY, fmtDay, fmtLong, inYear, LAST_DAY, mondayOf, MONTH_KEYS, monthDays, monthName, startDay, today, WD_MIN, weekday, weekDays } from '../lib/dates'
 import { holidayOn } from '../lib/holidays'
 import { goalLabel, yearScores, type Score } from '../lib/score'
@@ -155,22 +156,20 @@ function Goals() {
 function Habits({ day, go }: { day: string; go: Go }) {
   const { state, update } = useStore()
   const days = weekDays(mondayOf(day))
-  const [text, setText] = useState('')
+  const [editing, setEditing] = useState(false)
   const toggle = (id: string, d: string) => update((s) => {
     const log = (s.habitLog[id] ??= [])
     const at = log.indexOf(d)
     if (at < 0) log.push(d)
     else log.splice(at, 1)
   })
-  const add = (e: FormEvent) => {
-    e.preventDefault()
-    if (!text.trim()) return
-    update((s) => { const id = uid(); s.habits.push({ id, name: text.trim() }); s.habitLog[id] = [] })
-    setText('')
-  }
   const cols = 'grid grid-cols-[minmax(0,1fr)_repeat(7,1.75rem)] items-center sm:grid-cols-[minmax(0,1fr)_repeat(7,2.25rem)]'
   return (
-    <Card title="Hábitos" className="col-span-2 lg:col-span-7" action={<button className="btn -my-1 !px-2 !py-1 text-xs text-muted" onClick={() => go({ view: 'mes', month: day.slice(0, 7) })}>Ver el mes</button>}>
+    <Card title="Hábitos" className="col-span-2 lg:col-span-7" action={
+      <span className="-my-1 flex items-center">
+        <button className="btn !px-2 !py-1 text-xs text-muted" onClick={() => go({ view: 'mes', month: day.slice(0, 7) })}>Ver el mes</button>
+        <button className="btn !px-2 !py-1 text-xs" onClick={() => setEditing(true)}><Pencil size={13} />Editar</button>
+      </span>}>
       <div className={`${cols} text-center text-xs text-muted`} aria-hidden>
         <span />{days.map((d, i) => <span key={d} className={d === day ? 'font-bold text-ink' : ''}>{WD_MIN[i]}</span>)}
       </div>
@@ -178,21 +177,17 @@ function Habits({ day, go }: { day: string; go: Go }) {
         const log = new Set(state.habitLog[h.id])
         return (
           <div key={h.id} className={cols}>
-            <span className="truncate pr-2 font-medium" title={h.name}>{h.name}</span>
+            <span className="line-clamp-2 pr-2 text-[0.8125rem] leading-tight font-medium sm:text-sm break-words" title={h.name}>{h.name}</span>
             {days.map((d) => inYear(d) ? (
-              <span key={d} className={`flex h-9 items-center justify-center ${d === day ? 'bg-tint' : ''}`}>
+              <span key={d} className={`flex h-10 items-center justify-center ${d === day ? 'bg-tint' : ''}`}>
                 <Check checked={log.has(d)} label={`${h.name}, ${fmtLong(d)}`} onChange={() => toggle(h.id, d)} />
               </span>
             ) : <span key={d} />)}
           </div>
         )
       })}
-      {state.habits.length < MAX_HABITS && (
-        <form onSubmit={add} className="mt-2 flex items-center gap-1">
-          <input className="min-w-0 flex-1 border-b border-line bg-transparent py-1" placeholder="Nuevo hábito" aria-label="Nuevo hábito" value={text} onChange={(e) => setText(e.target.value)} />
-          <button className="icon-btn" aria-label="Guardar hábito" disabled={!text.trim()}><Plus size={18} /></button>
-        </form>
-      )}
+      {!state.habits.length && <button className="btn btn-line mt-2" onClick={() => setEditing(true)}><Plus size={16} />Añadir hábitos</button>}
+      {editing && <HabitsDialog onClose={() => setEditing(false)} />}
     </Card>
   )
 }

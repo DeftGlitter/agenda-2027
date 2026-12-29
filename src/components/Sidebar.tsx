@@ -83,7 +83,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
           <button className={row} onClick={() => {
             setConfirm({
               title: '¿Limpiar los datos de ejemplo?',
-              body: 'Se quitarán todos los ejemplos, también los que hayas modificado o marcado. Lo que has creado tú se conserva.',
+              body: 'Se quitarán todos los ejemplos, también los que hayas modificado o marcado. Se conserva lo que has creado tú y los hábitos que hayas renombrado.',
               action: 'Limpiar ejemplos',
               onConfirm: () => update(clearDemo, 'Datos de ejemplo eliminados'),
             })

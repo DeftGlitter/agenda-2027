@@ -12,7 +12,7 @@ export const PRIORITIES: { id: Priority; name: string }[] = [
   { id: 'baja', name: 'Baja' },
 ]
 export const MAX_GOALS = 5
-export const MAX_HABITS = 5
+export const MAX_HABITS = 15
 export const REVIEW_STEPS = 5
 
 export const catVar = (c: Category) => ({ '--c': `var(--cat-${c})` }) as React.CSSProperties

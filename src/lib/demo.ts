@@ -1,5 +1,5 @@
 import type { Category, Priority, State } from '../types'
-import { emptyMonth, emptyState, emptyWeek } from './data'
+import { emptyMonth, emptyState, emptyWeek, uid } from './data'
 import { addDays, clamp, inYear, mondayOf, monthDays, startDay } from './dates'
 
 const isDemo = (x: { id: string }) => x.id.startsWith('demo-')
@@ -137,8 +137,17 @@ export function clearDemo(s: State) {
   s.days = s.days.filter((x) => !isDemo(x))
   s.tasks = s.tasks.filter((x) => !isDemo(x))
   s.notes = s.notes.filter((x) => !isDemo(x))
-  s.habits.filter(isDemo).forEach((h) => delete s.habitLog[h.id])
-  s.habits = s.habits.filter((x) => !isDemo(x))
+  // Un hábito de ejemplo renombrado ya es del usuario: se queda, sin las marcas inventadas.
+  s.habits = s.habits.flatMap((h) => {
+    if (!isDemo(h)) return [h]
+    const log = s.habitLog[h.id] ?? []
+    delete s.habitLog[h.id]
+    if (demo.habits.some((d) => d.name === h.name)) return []
+    const fake = Object.values(demo.habitLog).find((marks) => marks.every((d) => log.includes(d))) ?? []
+    const own = { id: uid(), name: h.name }
+    s.habitLog[own.id] = log.filter((d) => !fake.includes(d))
+    return [own]
+  })
 
   for (const [key, d] of Object.entries(demo.weeks)) {
     const w = s.weeks[key]
