@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// La clave de firma vive fuera del repositorio: rutas y contraseñas llegan por variables de entorno.
+def keystore = System.getenv('AGENDA_KEYSTORE')
+
+android {
+    namespace 'io.github.deftglitter.agenda2027'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.deftglitter.agenda2027'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('AGENDA_KEYSTORE_PASSWORD')
+                keyAlias 'agenda'
+                keyPassword System.getenv('AGENDA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keystore) signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

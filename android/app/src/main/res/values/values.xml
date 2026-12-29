@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Agenda 2027</string>
+    <color name="wine">#4b1026</color>
+    <!-- Junto con /.well-known/assetlinks.json en el dominio, quita la barra de dirección. -->
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://deftglitter.github.io\"}}]</string>
+</resources>

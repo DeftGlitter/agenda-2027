@@ -16,6 +16,16 @@ Se abre en <http://localhost:5173>. `npm run build` genera la versión final en 
 
 Abre la web publicada en Chrome (Android) y pulsa **Instalar app** en el menú de la agenda, o «Añadir a pantalla de inicio» en el del navegador. Después funciona sin conexión. Usa los datos del navegador con el que la instalaste.
 
+### APK para Android
+
+`android/` abre la web publicada a pantalla completa (Trusted Web Activity), así que los cambios de la web llegan sin reinstalar. Con el SDK de Android y Gradle 8.13:
+
+```bash
+cd android && AGENDA_KEYSTORE=/ruta/agenda-2027.keystore AGENDA_KEYSTORE_PASSWORD=... gradle assembleRelease
+```
+
+La clave de firma no está en el repositorio. Para publicar una versión nueva del APK hay que usar la misma clave y subir `versionCode`. La barra de dirección desaparece cuando `https://deftglitter.github.io/.well-known/assetlinks.json` contiene la huella de esa clave.
+
 ## Atajos
 
 | Acción | Cómo |
