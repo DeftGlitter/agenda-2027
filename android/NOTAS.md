@@ -1,4 +1,6 @@
-Primera versión para Android, para móvil y tablet.
+App para Android, para móvil y tablet.
+
+**Corregido en 1.0.1:** la app se cerraba al abrirla. Se instala encima de la anterior, sin perder datos.
 
 ## Instalar
 1. Descarga **agenda-2027.apk** en el dispositivo y ábrelo.
