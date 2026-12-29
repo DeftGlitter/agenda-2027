@@ -1,6 +1,7 @@
-import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Sun, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
+import { useInstall } from '../lib/install'
 import type { Go, Route, View } from '../lib/route'
 import { exportBackup, readBackup } from '../lib/storage'
 import { useStore } from '../store'
@@ -33,6 +34,7 @@ function useTheme() {
 export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go: Go; onNavigate?: () => void; onSearch: () => void }) {
   const { state, saved, update, replace, notify, setConfirm } = useStore()
   const { theme, toggle } = useTheme()
+  const install = useInstall()
   const { view } = route
   const file = useRef<HTMLInputElement>(null)
 
@@ -74,6 +76,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
       <div className="mt-5"><MiniCalendar route={route} go={go} onNavigate={onNavigate} /></div>
 
       <div className="mt-auto pt-5">
+        {install && <button className={row} onClick={() => { install(); onNavigate?.() }}><Smartphone size={17} />Instalar app</button>}
         {state.demoAnchor && (
           <button className={row} onClick={() => {
             setConfirm({

@@ -12,6 +12,10 @@ npm install && npm run dev -- --open
 
 Se abre en <http://localhost:5173>. `npm run build` genera la versión final en `dist/` y `npm run preview` la sirve.
 
+## Instalar en el móvil
+
+Abre la web publicada en Chrome (Android) y pulsa **Instalar app** en el menú de la agenda, o «Añadir a pantalla de inicio» en el del navegador. Después funciona sin conexión. Usa los datos del navegador con el que la instalaste.
+
 ## Atajos
 
 | Acción | Cómo |
@@ -43,6 +47,7 @@ src/
   lib/demo.ts         Datos de ejemplo y su limpieza
   lib/storage.ts      localStorage, exportar, importar y validación
   lib/quick.ts        Escritura rápida en lenguaje natural
+  lib/install.ts      Instalación como app y uso sin conexión
   lib/route.ts        Navegación por hash
   components/         Barra lateral, diálogo de día y piezas comunes
   views/              Anual, mensual, semanal, revisión y notas
