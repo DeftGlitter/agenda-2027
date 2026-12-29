@@ -26,6 +26,7 @@ export interface Task {
   day: string
 }
 export interface CheckItem { id: string; text: string; done: boolean }
+export interface PendingItem extends CheckItem { priority: Priority }
 export interface TopItem { text: string; done: boolean }
 export interface Habit { id: string; name: string }
 export interface Note { id: string; text: string; createdAt: string }
@@ -57,7 +58,7 @@ export interface State {
   months: Record<string, MonthData>
   notes: Note[]
   /** Cosas pendientes sin fecha. */
-  pending: CheckItem[]
+  pending: PendingItem[]
   dreams: Dream[]
   /** Pegatinas (emojis) por día. */
   stickers: Record<string, string[]>

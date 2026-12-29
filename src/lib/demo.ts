@@ -123,10 +123,10 @@ export function buildDemo(monday: string): State {
     { id: id(), text: 'Mirar trenes a Valencia para el puente de mayo.', createdAt: `${day(0)}T08:55` },
   ]
   s.pending = [
-    { id: id(), text: '📦 Devolver el paquete de la tienda', done: false },
-    { id: id(), text: '🪪 Renovar el DNI', done: false },
-    { id: id(), text: '💡 Cambiar la bombilla del pasillo', done: false },
-    { id: id(), text: '📚 Donar los libros que ya no leo', done: true },
+    { id: id(), text: '📦 Devolver el paquete de la tienda', done: false, priority: 'media' },
+    { id: id(), text: '🪪 Renovar el DNI', done: false, priority: 'alta' },
+    { id: id(), text: '💡 Cambiar la bombilla del pasillo', done: false, priority: 'baja' },
+    { id: id(), text: '📚 Donar los libros que ya no leo', done: true, priority: 'baja' },
   ]
   s.dreams = [
     { id: id(), title: 'Ver auroras boreales', note: 'Una semana en Noruega, en invierno.', emoji: '🌌', image: '', area: 'viajes', done: false },

@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronLeft, ChevronRight, ListPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { PriorityDot } from '../components/Priority'
 import { EmojiButton } from '../components/Emoji'
 import { Check, EditableText, Empty, Header, money, Progress } from '../components/ui'
 import { emptyMonth, emptyWeek, monthOf, uid, weekOf } from '../lib/data'
@@ -143,6 +144,7 @@ function WeeklyReview({ monday, go }: { monday: string; go: Go }) {
             {pending.map((t) => (
               <li key={t.id} className="flex items-center gap-3">
                 <Check checked={false} label={`Completar ${t.title}`} onChange={() => patch(t.id, { done: true }, 'Tarea completada')} />
+                <PriorityDot value={t.priority} />
                 <EditableText label="Tarea" value={t.title} onSave={(title) => patch(t.id, { title })} />
                 <button className="icon-btn" disabled={!hasNext} title="Pasar a la semana siguiente" aria-label={`Pasar ${t.title} a la semana siguiente`}
                   onClick={() => patch(t.id, { week: next, day: '' }, 'Tarea pasada a la semana siguiente')}><ArrowRight size={16} /></button>

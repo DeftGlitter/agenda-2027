@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from '
 import { CalendarBar } from '../components/CalendarBar'
 import { CheckList } from '../components/CheckList'
 import { byTime } from '../components/DayDialog'
+import { PriorityDot, PriorityPicker, PriorityTag, RANK } from '../components/Priority'
 import { Check, EditableText, Empty, Progress, QuickAdd } from '../components/ui'
-import { catVar, emptyWeek, PRIORITIES, uid, weekOf } from '../lib/data'
+import { catVar, emptyWeek, uid, weekOf } from '../lib/data'
 import { addDays, FIRST_WEEK, fmtLong, fmtShort, fromMin, inYear, isoWeek, LAST_WEEK, mondayOf, startDay, today, toMin, WD_SHORT, weekday, WEEKDAYS, weekDays, weekLabel } from '../lib/dates'
 import { holidayOn } from '../lib/holidays'
 import type { Go, Route } from '../lib/route'
@@ -244,6 +245,7 @@ function Schedule({ monday }: { monday: string }) {
               {state.tasks.filter((t) => t.day === d).map((t) => (
                 <div key={t.id} className="flex items-center gap-1.5 px-1 py-0.5 text-xs" title={t.title}>
                   <Check small checked={t.done} label={`${t.title}, ${WEEKDAYS[i].toLowerCase()}`} onChange={() => update((s) => { s.tasks.find((x) => x.id === t.id)!.done = !t.done })} />
+                  <PriorityDot value={t.priority} />
                   <span className={`truncate ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</span>
                 </div>
               ))}
@@ -320,9 +322,6 @@ function Schedule({ monday }: { monday: string }) {
   )
 }
 
-const RANK: Record<Priority, number> = { alta: 0, media: 1, baja: 2 }
-const TONE: Record<Priority, string> = { alta: 'text-holiday font-semibold', media: 'text-ink', baja: 'text-muted' }
-
 function Tasks({ monday }: { monday: string }) {
   const { state, update } = useStore()
   const [priority, setPriority] = useState<Priority>('media')
@@ -351,9 +350,7 @@ function Tasks({ monday }: { monday: string }) {
             <Check checked={t.done} label={t.title} onChange={() => patch(t.id, { done: !t.done })} />
             <EditableText label="Tarea" value={t.title} onSave={(title) => patch(t.id, { title })} className={`flex-1 text-ellipsis ${t.done ? '!text-muted line-through' : ''}`} />
             <div className="flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
-              <select aria-label={`Prioridad de ${t.title}`} value={t.priority} className={`${mini} ${TONE[t.priority]}`} onChange={(e) => patch(t.id, { priority: e.target.value })}>
-                {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <PriorityTag value={t.priority} label={`Prioridad de ${t.title}`} faded={t.done} onChange={(p) => patch(t.id, { priority: p })} />
               <select aria-label={`Día de ${t.title}`} value={t.day} className={`${mini} text-muted`} onChange={(e) => patch(t.id, { day: e.target.value })}>
                 <option value="">Sin día</option>
                 {weekDays(monday).filter(inYear).map((d) => <option key={d} value={d}>{WEEKDAYS[weekday(d)]}</option>)}
@@ -367,9 +364,7 @@ function Tasks({ monday }: { monday: string }) {
         ))}
       </ul>
       <QuickAdd emoji placeholder="Nueva tarea" onAdd={(title) => update((s) => { s.tasks.push({ id: uid(), title, priority, done: false, week: monday, day: '' }) })}>
-        <select className="field !w-auto" aria-label="Prioridad de la nueva tarea" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-          {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <div className="order-last w-full"><PriorityPicker value={priority} onChange={setPriority} /></div>
       </QuickAdd>
     </section>
   )

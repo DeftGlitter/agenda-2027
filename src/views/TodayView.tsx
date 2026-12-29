@@ -5,6 +5,7 @@ import { GoalBar, GoalDialog } from '../components/Goals'
 import { HabitsDialog } from '../components/HabitsDialog'
 import { CheckIn, MetricsButton } from '../components/CheckIn'
 import { EmojiButton, withEmoji } from '../components/Emoji'
+import { PriorityDot, PriorityPicker, PriorityTag, RANK } from '../components/Priority'
 import { Stickers } from '../components/Stickers'
 import { Check } from '../components/ui'
 import { catVar, MAX_GOALS, uid } from '../lib/data'
@@ -13,7 +14,7 @@ import { holidayOn } from '../lib/holidays'
 import { goalLabel, yearScores, type Score } from '../lib/score'
 import type { Go } from '../lib/route'
 import { useStore } from '../store'
-import type { Goal } from '../types'
+import type { Goal, Priority } from '../types'
 
 const Card = ({ title, action, className = '', children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) => (
   <section aria-label={title} className={`panel min-w-0 !p-3.5 sm:!p-5 ${className}`}>
@@ -78,18 +79,18 @@ function Ring({ score }: { score: Score }) {
   )
 }
 
-const RANK = { alta: 0, media: 1, baja: 2 }
 function Important({ day }: { day: string }) {
   const { state, update } = useStore()
   const [text, setText] = useState('')
   const week = mondayOf(day)
   const tasks = state.tasks.filter((t) => t.day === day).sort((a, b) => RANK[a.priority] - RANK[b.priority])
+  const [priority, setPriority] = useState<Priority>('alta')
   const waiting = state.pending.filter((x) => !x.done)
   const loose = state.tasks.filter((t) => t.week === week && !t.day && !t.done)
   const add = (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
-    update((s) => { s.tasks.push({ id: uid(), title: text.trim(), priority: 'alta', done: false, week, day }) })
+    update((s) => { s.tasks.push({ id: uid(), title: text.trim(), priority, done: false, week, day }) })
     setText('')
   }
   return (
@@ -98,7 +99,9 @@ function Important({ day }: { day: string }) {
         {tasks.map((t) => (
           <li key={t.id} className="flex items-start gap-2.5">
             <Check checked={t.done} label={t.title} onChange={() => update((s) => { s.tasks.find((x) => x.id === t.id)!.done = !t.done })} />
-            <span className={`min-w-0 leading-snug font-medium break-words ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</span>
+            <span className={`min-w-0 flex-1 leading-snug font-medium break-words ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</span>
+            <span className="max-sm:hidden"><PriorityTag value={t.priority} label={`Prioridad de ${t.title}`} faded={t.done} onChange={(p) => update((s) => { s.tasks.find((x) => x.id === t.id)!.priority = p })} /></span>
+            <span className={`mt-0.5 sm:hidden ${t.done ? 'opacity-45' : ''}`}><PriorityDot value={t.priority} /></span>
           </li>
         ))}
         {!tasks.length && <li className="text-muted">¿Qué no puede faltar este día?</li>}
@@ -108,6 +111,7 @@ function Important({ day }: { day: string }) {
         <EmojiButton className="icon-btn !w-6" onPick={(e) => setText((t) => withEmoji(t, e))} />
         <button className="icon-btn !w-6" aria-label="Guardar en lo importante" disabled={!text.trim()}><Plus size={18} /></button>
       </form>
+      <div className="mt-2.5"><PriorityPicker value={priority} onChange={setPriority} /></div>
       {loose.length + waiting.length > 0 && (
         <select aria-label="Traer una tarea" value="" className="mt-1.5 w-full rounded bg-transparent py-1 text-xs text-muted hover:text-ink"
           onChange={(e) => update((s) => {
@@ -116,7 +120,7 @@ function Important({ day }: { day: string }) {
             const item = s.pending.find((x) => x.id === e.target.value)
             if (item) {
               s.pending = s.pending.filter((x) => x !== item)
-              s.tasks.push({ id: uid(), title: item.text, priority: 'media', done: false, week, day })
+              s.tasks.push({ id: uid(), title: item.text, priority: item.priority, done: false, week, day })
             }
           }, 'Traída a este día')}>
           <option value="">Traer tarea ({loose.length + waiting.length})</option>

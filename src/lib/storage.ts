@@ -85,7 +85,7 @@ export function normalize(raw: unknown): State {
       balance: { highlight: str(bal.highlight), lesson: str(bal.lesson), focus: str(bal.focus), rating: Math.round(num(bal.rating, 5)) },
     }
   }
-  s.pending = checks(r.pending).filter((x) => x.text)
+  s.pending = list(r.pending).filter((x) => str(x.text)).map((x) => ({ id: id(x.id), text: str(x.text), done: x.done === true, priority: oneOf(x.priority, PRIORITIES, 'media') }))
   s.dreams = list(r.dreams).slice(0, MAX_DREAMS).filter((d) => str(d.title)).map((d) => ({
     id: id(d.id), title: str(d.title), note: str(d.note), emoji: str(d.emoji).slice(0, 16), area: oneOf(d.area, AREAS, 'crecer'), done: d.done === true,
     image: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(d.image)) ? str(d.image) : '',

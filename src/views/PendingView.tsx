@@ -1,22 +1,26 @@
 import { CalendarCheck, CalendarRange, Trash2 } from 'lucide-react'
 import { Check, EditableText, Empty, Header, QuickAdd } from '../components/ui'
+import { PriorityPicker, PriorityTag, RANK } from '../components/Priority'
 import { EmojiButton, withEmoji } from '../components/Emoji'
 import { uid } from '../lib/data'
 import { fmtDay, inYear, mondayOf, startDay, weekLabel } from '../lib/dates'
+import { useState } from 'react'
+import type { Priority } from '../types'
 import { useStore } from '../store'
 
 export function PendingView() {
   const { state, update } = useStore()
   const day = startDay()
   const week = mondayOf(day)
-  const open = state.pending.filter((x) => !x.done)
+  const [priority, setPriority] = useState<Priority>('media')
+  const open = state.pending.filter((x) => !x.done).sort((a, b) => RANK[a.priority] - RANK[b.priority])
   const done = state.pending.filter((x) => x.done)
   const late = state.tasks.filter((t) => !t.done && (t.week < week || (t.day && t.day < day))).sort((a, b) => (a.day || a.week).localeCompare(b.day || b.week))
   /** Pasa un pendiente a la semana (o al día) como tarea. */
   const plan = (id: string, toDay: boolean) => update((s) => {
     const item = s.pending.find((x) => x.id === id)!
     s.pending = s.pending.filter((x) => x.id !== id)
-    s.tasks.push({ id: uid(), title: item.text, priority: 'media', done: false, week, day: toDay ? day : '' })
+    s.tasks.push({ id: uid(), title: item.text, priority: item.priority, done: false, week, day: toDay ? day : '' })
   }, toDay ? `Pasado al ${fmtDay(day)}` : 'Pasado a las tareas de la semana')
   const patch = (id: string, p: object) => update((s) => { Object.assign(s.pending.find((x) => x.id === id)!, p) })
   const row = (x: (typeof open)[number]) => (
@@ -24,6 +28,7 @@ export function PendingView() {
       <Check checked={x.done} label={x.text} onChange={() => patch(x.id, { done: !x.done })} />
       <EditableText label="Pendiente" value={x.text} className={`flex-1 ${x.done ? '!text-muted line-through' : 'font-medium'}`} onSave={(text) => patch(x.id, { text })} />
       <div className="flex shrink-0 items-center max-sm:w-full max-sm:justify-end">
+        <span className="mr-1 max-sm:mr-auto max-sm:ml-[30px]"><PriorityTag value={x.priority} label={`Prioridad de ${x.text}`} faded={x.done} onChange={(p) => patch(x.id, { priority: p })} /></span>
         {!x.done && (
           <>
             <button className="btn !px-2 !py-1 text-xs text-muted" onClick={() => plan(x.id, true)}><CalendarCheck size={15} />Hoy</button>
@@ -39,7 +44,9 @@ export function PendingView() {
     <div className="mx-auto max-w-3xl">
       <Header title="Cosas pendientes" sub="Todo lo que no tiene fecha todavía. Cuando toque, pásalo a hoy o a la semana." />
       <section className="panel" aria-label="Pendientes">
-        <QuickAdd emoji placeholder="Nuevo pendiente" onAdd={(text) => update((s) => { s.pending.unshift({ id: uid(), text, done: false }) })} />
+        <QuickAdd emoji placeholder="Nuevo pendiente" onAdd={(text) => update((s) => { s.pending.unshift({ id: uid(), text, done: false, priority }) })}>
+          <div className="order-last w-full"><PriorityPicker value={priority} onChange={setPriority} /></div>
+        </QuickAdd>
         <ul className="mt-3">{open.map(row)}</ul>
         {!open.length && <Empty>No tienes nada pendiente.</Empty>}
       </section>
@@ -56,6 +63,7 @@ export function PendingView() {
               <li key={t.id} className="flex items-center gap-3 border-b border-line py-2 last:border-0">
                 <Check checked={false} label={t.title} onChange={() => update((s) => { s.tasks.find((x) => x.id === t.id)!.done = true }, 'Tarea completada')} />
                 <span className="min-w-0 flex-1 font-medium break-words">{t.title}<span className="block text-xs font-normal text-muted">{t.day && inYear(t.day) ? fmtDay(t.day) : weekLabel(t.week)}</span></span>
+                <PriorityTag value={t.priority} />
                 <button className="btn !px-2 !py-1 text-xs text-muted" onClick={() => update((s) => { Object.assign(s.tasks.find((x) => x.id === t.id)!, { week, day }) }, `Pasada al ${fmtDay(day)}`)}><CalendarCheck size={15} />Hoy</button>
               </li>
             ))}
