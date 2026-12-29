@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FIRST_WEEK, inYear, isDate, LAST_WEEK, mondayOf, MONTH_KEYS, startDay } from './dates'
 
-export type View = 'hoy' | 'anual' | 'mes' | 'semana' | 'pendientes' | 'suenos' | 'bienestar' | 'revision'
+export type View = 'hoy' | 'anual' | 'mes' | 'semana' | 'pendientes' | 'bienestar' | 'revision'
 export interface Route { view: View; day: string; month: string; week: string; /** Sentido de la animación al pasar página. */ dir: 'next' | 'prev' | 'fade' }
 
-const VIEWS: View[] = ['hoy', 'anual', 'mes', 'semana', 'pendientes', 'suenos', 'bienestar', 'revision']
+const VIEWS: View[] = ['hoy', 'anual', 'mes', 'semana', 'pendientes', 'bienestar', 'revision']
 
 /** Calcula hacia dónde se pasa la página; si nada cambia, conserva el mismo objeto. */
 function turn(previous: Route, next: Route): Route {
@@ -36,7 +36,7 @@ export function useRoute() {
 
   const go = useCallback((patch: Partial<Route>) => {
     const next = turn(route, { ...route, ...patch })
-    const param = next.view === 'mes' ? `/${next.month}` : ['anual', 'pendientes', 'suenos', 'bienestar'].includes(next.view) ? '' : next.view === 'hoy' ? `/${next.day}` : `/${next.week}`
+    const param = next.view === 'mes' ? `/${next.month}` : ['anual', 'pendientes', 'bienestar'].includes(next.view) ? '' : next.view === 'hoy' ? `/${next.day}` : `/${next.week}`
     setRoute(next)
     location.hash = `/${next.view}${param}`
   }, [route])

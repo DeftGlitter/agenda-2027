@@ -40,9 +40,6 @@ export interface MonthData {
 }
 /** Dato de bienestar que se apunta cada día: una valoración de 1 a 5 o una cantidad. */
 export interface Metric { id: string; name: string; emoji: string; kind: 'escala' | 'cantidad'; unit: string; better: 'alto' | 'bajo' | 'neutro' }
-export type DreamArea = 'viajes' | 'hogar' | 'relaciones' | 'salud' | 'trabajo' | 'dinero' | 'crecer'
-/** `image` es una foto reducida, en data URL. */
-export interface Dream { id: string; title: string; note: string; emoji: string; image: string; area: DreamArea; done: boolean }
 export interface State {
   version: 1
   /** Lunes alrededor del cual se crearon los ejemplos; null cuando ya no hay. */
@@ -59,7 +56,8 @@ export interface State {
   notes: Note[]
   /** Cosas pendientes sin fecha. */
   pending: PendingItem[]
-  dreams: Dream[]
+  /** Restos del antiguo mapa de sueños: ya no se muestran, pero se conservan en las copias. */
+  dreams: Record<string, unknown>[]
   /** Pegatinas (emojis) por día. */
   stickers: Record<string, string[]>
   metrics: Metric[]

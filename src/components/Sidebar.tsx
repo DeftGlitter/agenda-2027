@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, HeartPulse, ListTodo, Sparkles, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, HeartPulse, ListTodo, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
 import { useInstall } from '../lib/install'
@@ -14,7 +14,6 @@ export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[
   { id: 'mes', name: 'Vista mensual', short: 'Mes', Icon: CalendarDays },
   { id: 'semana', name: 'Vista semanal', short: 'Semana', Icon: CalendarRange },
   { id: 'pendientes', name: 'Cosas pendientes', short: 'Pendientes', Icon: ListTodo },
-  { id: 'suenos', name: 'Mapa de sueños', short: 'Sueños', Icon: Sparkles },
   { id: 'bienestar', name: 'Bienestar', short: 'Bienestar', Icon: HeartPulse },
   { id: 'revision', name: 'Revisión y notas', short: 'Notas', Icon: Inbox },
 ]

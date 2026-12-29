@@ -5,10 +5,9 @@ import { Scene } from './components/Scene'
 import { Palette } from './components/Palette'
 import { NAV, Sidebar } from './components/Sidebar'
 import { Modal } from './components/ui'
-import { addDays, FIRST_WEEK, inYear, LAST_WEEK, MONTH_KEYS, startDay, weekDays } from './lib/dates'
+import { addDays, FIRST_WEEK, inYear, LAST_WEEK, MONTH_KEYS, startDay, today, weekDays } from './lib/dates'
 import { useRoute, type View } from './lib/route'
 import { useStore } from './store'
-import { DreamsView } from './views/DreamsView'
 import { InboxView } from './views/InboxView'
 import { MonthView } from './views/MonthView'
 import { PendingView } from './views/PendingView'
@@ -29,7 +28,24 @@ export default function App() {
 
   useEffect(() => { main.current?.scrollTo(0, 0) }, [route.view])
 
-  // Atajos: 1–8 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
+  // La app instalada puede pasar días en segundo plano: al volver, se pone en el día actual.
+  const [, setDate] = useState(today)
+  const opened = useRef(startDay())
+  useEffect(() => {
+    const refresh = () => {
+      if (document.hidden) return
+      setDate(today())
+      const now = startDay()
+      if (now === opened.current) return
+      if (route.view === 'hoy' && route.day === opened.current) go({ day: now })
+      opened.current = now
+    }
+    document.addEventListener('visibilitychange', refresh)
+    const t = setInterval(refresh, 60_000)
+    return () => { document.removeEventListener('visibilitychange', refresh); clearInterval(t) }
+  }, [route, go])
+
+  // Atajos: 1–7 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
@@ -42,7 +58,7 @@ export default function App() {
         const days = route.view === 'mes' ? [`${route.month}-01`] : weekDays(route.week).filter(inYear)
         const near = !['mes', 'semana', 'revision'].includes(route.view) || startDay().startsWith(route.month) && route.view === 'mes' || days.includes(startDay())
         openDay({ date: near ? startDay() : days[0], eventId: null })
-      } else if (/^[1-8]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
+      } else if (/^[1-7]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const n = e.key === 'ArrowRight' ? 1 : -1
         if (route.view === 'mes') { const m = MONTH_KEYS[MONTH_KEYS.indexOf(route.month) + n]; if (m) go({ month: m }) }
@@ -77,7 +93,6 @@ export default function App() {
           {route.view === 'mes' && <MonthView route={route} go={go} />}
           {route.view === 'semana' && <WeekView key={route.week} route={route} go={go} />}
           {route.view === 'pendientes' && <PendingView />}
-          {route.view === 'suenos' && <DreamsView />}
           {route.view === 'bienestar' && <WellbeingView />}
           {route.view === 'revision' && <InboxView monday={route.week} go={go} />}
         </div>

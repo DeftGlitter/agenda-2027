@@ -11,6 +11,7 @@ import { Check } from '../components/ui'
 import { catVar, MAX_GOALS, uid } from '../lib/data'
 import { addDays, capital, FIRST_DAY, fmtDay, fmtLong, inYear, LAST_DAY, mondayOf, MONTH_KEYS, monthDays, monthName, startDay, today, WD_MIN, weekday, weekDays } from '../lib/dates'
 import { holidayOn } from '../lib/holidays'
+import { phraseFor } from '../lib/phrases'
 import { goalLabel, yearScores, type Score } from '../lib/score'
 import type { Go } from '../lib/route'
 import { useStore } from '../store'
@@ -30,8 +31,13 @@ export function TodayView({ day, go }: { day: string; go: Go }) {
   const special = [holidayOn(day)?.name, ...state.days.filter((d) => d.date === day).map((d) => d.name)].filter(Boolean).join(', ')
   const wait = Math.round((Date.parse(FIRST_DAY) - Date.parse(now)) / 86_400_000)
   const isToday = day === now
+  // En el día de inicio manda la fecha real, para que la frase cambie también antes de 2027.
+  const phrase = phraseFor(day === startDay() ? now : day)
   return (
     <>
+      <p aria-label="Frase del día" className="cover mb-7 max-w-3xl text-xl leading-snug font-semibold text-balance sm:text-2xl">
+        <span key={phrase} className="page-fade block"><span aria-hidden className="mr-1 text-gilt">“</span>{phrase}<span aria-hidden className="ml-0.5 text-gilt">”</span></span>
+      </p>
       <header className="cover mb-6 flex items-end justify-between gap-3">
         <div>
           <p className="font-medium text-muted">{isToday ? 'Hoy' : wait > 0 ? `${wait === 1 ? 'Falta 1 día' : `Faltan ${wait} días`} para 2027` : 'Tu día'}</p>

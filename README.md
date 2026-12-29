@@ -21,7 +21,7 @@ Abre la web publicada en Chrome (Android) y pulsa **Instalar app** en el menú d
 | Acción | Cómo |
 | --- | --- |
 | Buscar o crear («Cena con Ana el viernes a las 21:00») | `Ctrl K`, `⌘ K` o `/` |
-| Cambiar de vista | `1` a `8` |
+| Cambiar de vista | `1` a `7` |
 | Día, semana o mes anterior / siguiente | `←` `→` |
 | Evento nuevo | `N` |
 | Mover, estirar o crear eventos | Arrastrar en la semana; en el mes, a otro día |
@@ -50,8 +50,8 @@ src/
   lib/install.ts      Instalación como app y uso sin conexión
   lib/score.ts        Cumplimiento diario y avance de metas
   lib/wellbeing.ts    Tendencias y relaciones de los datos de bienestar
-  lib/image.ts        Reducción de fotos para el mapa de sueños
+  lib/phrases.ts      Frase motivadora de cada día
   lib/route.ts        Navegación por hash
   components/         Barra lateral, diálogo de día y piezas comunes
-  views/              Hoy, pendientes, sueños, bienestar, anual, mensual, semanal, revisión y notas
+  views/              Hoy, pendientes, bienestar, anual, mensual, semanal, revisión y notas
 ```

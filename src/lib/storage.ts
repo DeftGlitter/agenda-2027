@@ -1,5 +1,5 @@
 import type { CheckItem, State } from '../types'
-import { AREAS, CATEGORIES, emptyMonth, emptyState, emptyWeek, MAX_DREAMS, MAX_GOALS, MAX_HABITS, MAX_STICKERS, PRIORITIES, uid } from './data'
+import { CATEGORIES, emptyMonth, emptyState, emptyWeek, MAX_GOALS, MAX_HABITS, MAX_STICKERS, PRIORITIES, uid } from './data'
 import { FIRST_WEEK, inYear, isDate, isTime, LAST_WEEK, mondayOf, MONTH_KEYS, today } from './dates'
 import { MAX_METRICS } from './wellbeing'
 import { buildDemo, demoMonday } from './demo'
@@ -86,10 +86,7 @@ export function normalize(raw: unknown): State {
     }
   }
   s.pending = list(r.pending).filter((x) => str(x.text)).map((x) => ({ id: id(x.id), text: str(x.text), done: x.done === true, priority: oneOf(x.priority, PRIORITIES, 'media') }))
-  s.dreams = list(r.dreams).slice(0, MAX_DREAMS).filter((d) => str(d.title)).map((d) => ({
-    id: id(d.id), title: str(d.title), note: str(d.note), emoji: str(d.emoji).slice(0, 16), area: oneOf(d.area, AREAS, 'crecer'), done: d.done === true,
-    image: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(d.image)) ? str(d.image) : '',
-  }))
+  s.dreams = list(r.dreams).filter((d) => !str(d.id).startsWith('demo-'))
   for (const [d, v] of Object.entries(obj(r.stickers)))
     if (isDate(d) && inYear(d) && Array.isArray(v)) {
       const own = v.filter((x) => typeof x === 'string' && x).map((x: string) => x.slice(0, 16)).slice(0, MAX_STICKERS)

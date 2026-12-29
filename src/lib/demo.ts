@@ -128,14 +128,6 @@ export function buildDemo(monday: string): State {
     { id: id(), text: '💡 Cambiar la bombilla del pasillo', done: false, priority: 'baja' },
     { id: id(), text: '📚 Donar los libros que ya no leo', done: true, priority: 'baja' },
   ]
-  s.dreams = [
-    { id: id(), title: 'Ver auroras boreales', note: 'Una semana en Noruega, en invierno.', emoji: '🌌', image: '', area: 'viajes', done: false },
-    { id: id(), title: 'Una casa con jardín', note: 'Con sitio para una mesa larga.', emoji: '🏡', image: '', area: 'hogar', done: false },
-    { id: id(), title: 'Vivir de mi propio proyecto', note: 'Primero, 20 clientes.', emoji: '🚀', image: '', area: 'trabajo', done: false },
-    { id: id(), title: 'Cruzar la meta de una media maratón', note: 'Octubre de 2027.', emoji: '🏅', image: '', area: 'salud', done: false },
-    { id: id(), title: 'Aprender a tocar el piano', note: '', emoji: '🎹', image: '', area: 'crecer', done: false },
-    { id: id(), title: 'Más domingos con la familia', note: 'Una comida juntos cada mes.', emoji: '🫶', image: '', area: 'relaciones', done: true },
-  ]
   s.stickers = { '2027-01-01': ['🎉'], '2027-01-06': ['👑'], [day(3)]: ['💪'], [day(5)]: ['🏔️', '☀️'], '2027-02-14': ['💘'], '2027-10-24': ['🏅'] }
   // Tres semanas con un patrón reconocible: más ejercicio y descanso, menos ansiedad.
   const training = [30, 0, 45, 0, 30, 60, 0, 40, 0, 35, 0, 50, 60, 0, 45, 0, 40, 30, 0, 60, 45, 0, 50, 30]
@@ -168,7 +160,6 @@ export function clearDemo(s: State) {
   s.tasks = s.tasks.filter((x) => !isDemo(x))
   s.notes = s.notes.filter((x) => !isDemo(x))
   s.pending = s.pending.filter((x) => !isDemo(x))
-  s.dreams = s.dreams.filter((x) => !isDemo(x))
   if (s.demoExtras) {
     for (const [d, own] of Object.entries(demo.stickers)) if (own.join() === s.stickers[d]?.join()) delete s.stickers[d]
     for (const [m, log] of Object.entries(demo.metricLog))
