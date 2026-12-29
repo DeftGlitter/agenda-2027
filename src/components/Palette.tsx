@@ -26,7 +26,7 @@ export function Palette({ route, go, onClose }: { route: Route; go: Go; onClose:
     const when = (d: string) => `${WD_SHORT[weekday(d)]} ${fmtShort(d)}`
     const out: Option[] = []
     const e = parseQuick(q)
-    const week = route.view === 'semana' || route.view === 'revision' ? route.week : mondayOf(startDay())
+    const week = route.view === 'semana' || route.view === 'revision' ? route.week : mondayOf(route.view === 'hoy' ? route.day : startDay())
     const event: Option | null = e && {
       id: 'event', icon: <CalendarPlus size={17} />, label: `Crear evento «${e.title}»`, hint: `${when(e.date)}${e.start ? `, ${e.start}–${e.end}` : ', todo el día'}`,
       run: () => {

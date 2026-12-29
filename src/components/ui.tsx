@@ -8,7 +8,7 @@ export function Check({ checked, onChange, label, small }: { checked: boolean; o
       type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={onChange}
       className="-m-1.5 inline-flex shrink-0 items-center justify-center rounded-md p-1.5"
     >
-      <span className={`flex items-center justify-center rounded-[5px] border transition-colors ${small ? 'size-4' : 'size-[18px]'} ${checked ? 'pop border-accent bg-accent text-on-accent' : 'border-faint hover:border-accent'}`}>
+      <span className={`flex items-center justify-center rounded-[5px] border transition-colors ${small ? 'size-4' : 'size-[18px]'} ${checked ? 'pop border-gilt bg-gilt text-white' : 'border-faint hover:border-gilt'}`}>
         {checked && <CheckIcon size={small ? 11 : 13} strokeWidth={3.5} />}
       </span>
     </button>

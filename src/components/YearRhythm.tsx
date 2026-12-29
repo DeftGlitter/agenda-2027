@@ -39,7 +39,7 @@ export function YearRhythm({ go }: { go: Go }) {
               onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={() => go({ view: 'semana', week: WEEKS[i] })}
               className="flex h-full min-w-0 flex-1 items-end px-px">
               <span style={{ height: n ? `${Math.max(8, (n / max) * 100)}%` : 3, animationDelay: `${i * 8}ms` }}
-                className={`grow w-full rounded-t-[4px] transition-colors ${hover === i ? 'bg-gilt' : !n ? 'bg-line' : i === current ? 'bg-gilt' : 'bg-accent dark-bar'}`} />
+                className={`grow w-full rounded-t-[4px] transition-colors ${hover === i ? 'bg-gilt' : !n ? 'bg-line' : i === current ? 'bg-gilt' : 'bg-accent'}`} />
             </button>
           )
         })}

@@ -1,6 +1,7 @@
 import { Menu, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DayDialog } from './components/DayDialog'
+import { Scene } from './components/Scene'
 import { Palette } from './components/Palette'
 import { NAV, Sidebar } from './components/Sidebar'
 import { Modal } from './components/ui'
@@ -9,6 +10,7 @@ import { useRoute } from './lib/route'
 import { useStore } from './store'
 import { InboxView } from './views/InboxView'
 import { MonthView } from './views/MonthView'
+import { TodayView } from './views/TodayView'
 import { WeekView } from './views/WeekView'
 import { YearView } from './views/YearView'
 
@@ -21,7 +23,7 @@ export default function App() {
 
   useEffect(() => { main.current?.scrollTo(0, 0) }, [route.view])
 
-  // Atajos: 1–4 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
+  // Atajos: 1–5 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
@@ -30,13 +32,15 @@ export default function App() {
       if (e.key === '/') { e.preventDefault(); setPalette(true) }
       else if (e.key === 'n' || e.key === 'N') {
         e.preventDefault()
+        if (route.view === 'hoy') return openDay({ date: route.day, eventId: null })
         const days = route.view === 'mes' ? [`${route.month}-01`] : weekDays(route.week).filter(inYear)
         const near = route.view === 'anual' || startDay().startsWith(route.month) && route.view === 'mes' || days.includes(startDay())
         openDay({ date: near ? startDay() : days[0], eventId: null })
-      } else if (/^[1-4]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
+      } else if (/^[1-5]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const n = e.key === 'ArrowRight' ? 1 : -1
         if (route.view === 'mes') { const m = MONTH_KEYS[MONTH_KEYS.indexOf(route.month) + n]; if (m) go({ month: m }) }
+        else if (route.view === 'hoy') { const d = addDays(route.day, n); if (inYear(d)) go({ day: d }) }
         else if (route.view !== 'anual') { const w = addDays(route.week, 7 * n); if (w >= FIRST_WEEK && w <= LAST_WEEK) go({ week: w }) }
       }
     }
@@ -58,16 +62,20 @@ export default function App() {
         <button className="icon-btn -mr-1.5" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={20} /></button>
       </div>
 
-      <main ref={main} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+      {route.view === 'hoy' && <Scene />}
+      <main ref={main} className="relative h-full overflow-x-hidden overflow-y-auto">
         <div key={page} className={`page-${route.dir} mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10`}>
+          {route.view === 'hoy' && <TodayView day={route.day} go={go} />}
           {route.view === 'anual' && <YearView go={go} />}
           {route.view === 'mes' && <MonthView month={route.month} go={go} />}
           {route.view === 'semana' && <WeekView key={route.week} monday={route.week} go={go} />}
           {route.view === 'revision' && <InboxView monday={route.week} go={go} />}
         </div>
       </main>
+      </div>
 
-      <nav aria-label="Vistas" className="cover grid grid-cols-4 bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Vistas" className="cover grid grid-cols-5 bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.map(({ id, short, Icon }) => (
           <button key={id} aria-current={route.view === id ? 'page' : undefined} onClick={() => go({ view: id })}
             className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${route.view === id ? 'text-accent' : 'text-muted'}`}>

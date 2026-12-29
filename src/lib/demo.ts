@@ -16,10 +16,10 @@ export function buildDemo(monday: string): State {
   const day = (offset: number) => addDays(monday, offset)
 
   s.goals = [
-    { id: id(), title: 'Lanzar mi servicio de consultoría', progress: 25 },
-    { id: id(), title: 'Ahorrar 6.000 € para el fondo de emergencia', progress: 40 },
-    { id: id(), title: 'Correr una media maratón', progress: 15 },
-    { id: id(), title: 'Leer 20 libros', progress: 10 },
+    { id: id(), title: 'Conseguir 20 clientes', progress: 25, current: 5, target: 20, unit: '' },
+    { id: id(), title: 'Ahorrar para el fondo de emergencia', progress: 40, current: 2400, target: 6000, unit: '€' },
+    { id: id(), title: 'Correr una media maratón', progress: 38, current: 8, target: 21, unit: 'km' },
+    { id: id(), title: 'Leer 20 libros', progress: 10, current: 2, target: 20, unit: '' },
   ]
 
   const ev = (date: string, start: string, end: string, title: string, category: Category, notes = '') => {
@@ -59,6 +59,8 @@ export function buildDemo(monday: string): State {
     s.tasks.push({ id: id(), title, priority, week, done, day: dayOffset === null ? '' : addDays(week, dayOffset) })
   task('Enviar la propuesta al cliente', 'alta', monday, 1)
   task('Preparar el informe mensual', 'alta', monday, 4)
+  task('Llamar a dos clientes', 'alta', monday, 0, true)
+  task('Entrenar 30 minutos', 'media', monday, 0)
   task('Renovar el seguro del coche', 'media', monday)
   task('Actualizar el portfolio', 'media', monday, 3)
   task('Pedir cita en el dentista', 'baja', monday, 0, true)

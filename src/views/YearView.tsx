@@ -1,13 +1,15 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { memo, useCallback, useMemo, useState, type PointerEvent } from 'react'
 import { Empty, Header, QuickAdd } from '../components/ui'
+import { GoalBar, GoalDialog } from '../components/Goals'
 import { YearRhythm } from '../components/YearRhythm'
 import { CATEGORIES, catVar, MAX_GOALS, uid } from '../lib/data'
 import { capital, fmtLong, fmtShort, isoWeek, MONTH_KEYS, monthGrid, monthName, startDay, today, WD_MIN, weekday, WD_SHORT } from '../lib/dates'
+import { goalLabel } from '../lib/score'
 import { HOLIDAYS, holidayOn } from '../lib/holidays'
 import type { Go } from '../lib/route'
 import { useStore, type DayRequest } from '../store'
-import type { CalEvent, Category, CustomDay } from '../types'
+import type { CalEvent, Category, CustomDay, Goal } from '../types'
 
 export function YearView({ go }: { go: Go }) {
   const { state, openDay } = useStore()
@@ -125,6 +127,7 @@ const MiniMonth = memo(function MiniMonth({ month, index, go, openDay, onPeek }:
 function Goals() {
   const { state, update } = useStore()
   const { goals } = state
+  const [editing, setEditing] = useState<Goal | null>(null)
   const mean = goals.length ? Math.round(goals.reduce((a, g) => a + g.progress, 0) / goals.length) : 0
   return (
     <section aria-label="Metas principales" className="mb-10">
@@ -139,16 +142,15 @@ function Goals() {
             <p className="display text-4xl leading-none tabular-nums">
               <span className={g.progress === 100 ? 'text-gilt' : ''}>{g.progress}</span><span className="ml-1 text-lg text-muted">%</span>
             </p>
-            <button className="icon-btn reveal absolute top-2 right-2" aria-label={`Eliminar meta ${g.title}`}
-              onClick={() => update((s) => { s.goals = s.goals.filter((x) => x.id !== g.id) }, 'Meta eliminada')}><Trash2 size={15} /></button>
-            <textarea rows={1} aria-label="Meta" value={g.title} className="plain mt-2 mb-1 field-sizing-content flex-1 resize-none font-medium"
-              onChange={(e) => update((s) => { s.goals.find((x) => x.id === g.id)!.title = e.target.value.replace(/\n/g, ' ') })} />
-            <input type="range" min={0} max={100} step={5} value={g.progress} aria-label={`Progreso de ${g.title}`} className="progress w-full min-w-0" style={{ '--v': `${g.progress}%` } as React.CSSProperties}
-              onChange={(e) => update((s) => { s.goals.find((x) => x.id === g.id)!.progress = Number(e.target.value) })} />
+            <button className="icon-btn reveal absolute top-2 right-2" aria-label={`Editar meta ${g.title}`} onClick={() => setEditing(g)}><Pencil size={15} /></button>
+            <p className="mt-2 flex-1 font-semibold">{g.title}</p>
+            {g.target > 0 && <p className="mt-0.5 text-xs text-muted tabular-nums">{goalLabel(g)}</p>}
+            <GoalBar goal={g} />
           </li>
         ))}
       </ul>
-      {goals.length < MAX_GOALS && <div className="max-w-md pt-3"><QuickAdd placeholder="Nueva meta" onAdd={(title) => update((s) => { s.goals.push({ id: uid(), title, progress: 0 }) })} /></div>}
+      {editing && <GoalDialog goal={editing} onClose={() => setEditing(null)} />}
+      {goals.length < MAX_GOALS && <div className="max-w-md pt-3"><QuickAdd placeholder="Nueva meta" onAdd={(title) => update((s) => { s.goals.push({ id: uid(), title, progress: 0, current: 0, target: 0, unit: '' }) })} /></div>}
     </section>
   )
 }

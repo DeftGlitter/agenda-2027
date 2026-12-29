@@ -9,7 +9,8 @@ import { useStore } from '../store'
 export function MiniCalendar({ route, go, onNavigate }: { route: Route; go: Go; onNavigate?: () => void }) {
   const { state } = useStore()
   const weekly = route.view === 'semana' || route.view === 'revision'
-  const base = route.view === 'mes' ? route.month : weekly ? clampMonth(route.week) : startDay().slice(0, 7)
+  const base = route.view === 'mes' ? route.month : route.view === 'hoy' ? route.day.slice(0, 7) : weekly ? clampMonth(route.week) : startDay().slice(0, 7)
+  const daily = route.view === 'hoy'
   const [browse, setBrowse] = useState({ base, month: base })
   const month = browse.base === base ? browse.month : base
   const i = MONTH_KEYS.indexOf(month)
@@ -29,8 +30,8 @@ export function MiniCalendar({ route, go, onNavigate }: { route: Route; go: Go; 
         return (
           <div key={monday} className={`grid grid-cols-7 rounded-md ${weekly && monday === route.week ? 'bg-hover' : ''}`}>
             {row.map((d, k) => d ? (
-              <button key={d} aria-label={`Ir a la semana del ${fmtLong(d)}`} onClick={() => { go({ view: 'semana', week: monday }); onNavigate?.() }}
-                className={`relative flex h-7 items-center justify-center rounded-md text-xs tabular-nums transition-colors hover:bg-hover ${d === now ? 'bg-accent font-semibold !text-on-accent' : holidayOn(d) ? 'font-semibold text-holiday' : k > 4 ? 'text-muted' : ''}`}>
+              <button key={d} aria-label={`Ir ${daily ? 'al' : 'a la semana del'} ${fmtLong(d)}`} onClick={() => { go(daily ? { day: d } : { view: 'semana', week: monday }); onNavigate?.() }}
+                className={`relative flex h-7 items-center justify-center rounded-md text-xs tabular-nums transition-colors hover:bg-hover ${daily && d === route.day ? 'ring-1 ring-gilt' : ''} ${d === now ? 'bg-accent font-semibold !text-on-accent' : holidayOn(d) ? 'font-semibold text-holiday' : k > 4 ? 'text-muted' : ''}`}>
                 {Number(d.slice(8))}
                 {busy.has(d) && d !== now && <i className="absolute bottom-0.5 size-[3px] rounded-full bg-gilt" />}
               </button>

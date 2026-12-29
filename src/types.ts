@@ -13,7 +13,8 @@ export interface CalEvent {
   notes: string
 }
 export interface CustomDay { id: string; name: string; date: string; kind: DayKind }
-export interface Goal { id: string; title: string; progress: number }
+/** `progress` es siempre un porcentaje. Si `target` > 0, la meta se mide en cantidad. */
+export interface Goal { id: string; title: string; progress: number; current: number; target: number; unit: string }
 export interface Task {
   id: string
   title: string

@@ -224,7 +224,7 @@ function Habits({ month }: { month: string }) {
                             onPointerEnter={() => { if (paint.current?.id === h.id) mark(h.id, d, paint.current.on) }}
                             onClick={() => { if (!paint.current) mark(h.id, d, !on) }}
                             className="flex h-8 w-full min-w-7 items-center justify-center rounded md:min-w-5">
-                            <span className={`flex size-[18px] items-center justify-center rounded-[5px] border text-[11px] font-bold ${on ? 'pop border-accent bg-accent text-on-accent' : weekday(d) > 4 ? 'border-line bg-tint hover:border-accent' : 'border-line hover:border-accent'}`}>{on && '✓'}</span>
+                            <span className={`flex size-[18px] items-center justify-center rounded-[5px] border text-[11px] font-bold ${on ? 'pop border-gilt bg-gilt text-white' : weekday(d) > 4 ? 'border-line bg-tint hover:border-gilt' : 'border-line hover:border-gilt'}`}>{on && '✓'}</span>
                           </button>
                         </td>
                       )

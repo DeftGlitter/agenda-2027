@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FIRST_WEEK, isDate, LAST_WEEK, mondayOf, MONTH_KEYS, startDay } from './dates'
+import { FIRST_WEEK, inYear, isDate, LAST_WEEK, mondayOf, MONTH_KEYS, startDay } from './dates'
 
-export type View = 'anual' | 'mes' | 'semana' | 'revision'
-export interface Route { view: View; month: string; week: string; /** Sentido de la animación al pasar página. */ dir: 'next' | 'prev' | 'fade' }
+export type View = 'hoy' | 'anual' | 'mes' | 'semana' | 'revision'
+export interface Route { view: View; day: string; month: string; week: string; /** Sentido de la animación al pasar página. */ dir: 'next' | 'prev' | 'fade' }
 
-const VIEWS: View[] = ['anual', 'mes', 'semana', 'revision']
+const VIEWS: View[] = ['hoy', 'anual', 'mes', 'semana', 'revision']
 
 /** Calcula hacia dónde se pasa la página; si nada cambia, conserva el mismo objeto. */
 function turn(previous: Route, next: Route): Route {
-  if (next.view === previous.view && next.month === previous.month && next.week === previous.week) return previous
-  const [a, b] = next.view === 'mes' ? [previous.month, next.month] : [previous.week, next.week]
+  if (next.view === previous.view && next.day === previous.day && next.month === previous.month && next.week === previous.week) return previous
+  const [a, b] = next.view === 'mes' ? [previous.month, next.month] : next.view === 'hoy' ? [previous.day, next.day] : [previous.week, next.week]
   return { ...next, dir: next.view !== previous.view || a === b ? 'fade' : b > a ? 'next' : 'prev' }
 }
 
 /** La ruta vive en el hash (#/semana/2027-01-04): funcionan «atrás» y los marcadores. */
 function parse(previous: Route): Route {
   const [, view, param = ''] = location.hash.split('/')
-  const next = { ...previous, view: VIEWS.includes(view as View) ? (view as View) : 'anual' }
+  const next = { ...previous, view: VIEWS.includes(view as View) ? (view as View) : 'hoy' }
+  if (next.view === 'hoy' && isDate(param) && inYear(param)) next.day = param
   if (next.view === 'mes' && MONTH_KEYS.includes(param)) next.month = param
   if ((next.view === 'semana' || next.view === 'revision') && isDate(param) && param >= FIRST_WEEK && param <= LAST_WEEK)
     next.week = mondayOf(param)
@@ -25,7 +26,7 @@ function parse(previous: Route): Route {
 
 export function useRoute() {
   const [route, setRoute] = useState<Route>(() =>
-    parse({ view: 'anual', month: startDay().slice(0, 7), week: mondayOf(startDay()), dir: 'fade' }))
+    parse({ view: 'hoy', day: startDay(), month: startDay().slice(0, 7), week: mondayOf(startDay()), dir: 'fade' }))
 
   useEffect(() => {
     const onHash = () => setRoute(parse)
@@ -35,7 +36,7 @@ export function useRoute() {
 
   const go = useCallback((patch: Partial<Route>) => {
     const next = turn(route, { ...route, ...patch })
-    const param = next.view === 'mes' ? `/${next.month}` : next.view === 'anual' ? '' : `/${next.week}`
+    const param = next.view === 'mes' ? `/${next.month}` : next.view === 'anual' ? '' : next.view === 'hoy' ? `/${next.day}` : `/${next.week}`
     setRoute(next)
     location.hash = `/${next.view}${param}`
   }, [route])

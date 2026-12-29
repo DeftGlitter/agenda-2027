@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
 import { useInstall } from '../lib/install'
@@ -8,6 +8,7 @@ import { useStore } from '../store'
 import { MiniCalendar } from './MiniCalendar'
 
 export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[] = [
+  { id: 'hoy', name: 'Hoy', short: 'Hoy', Icon: Sun },
   { id: 'anual', name: 'Visión anual', short: 'Año', Icon: LayoutGrid },
   { id: 'mes', name: 'Vista mensual', short: 'Mes', Icon: CalendarDays },
   { id: 'semana', name: 'Vista semanal', short: 'Semana', Icon: CalendarRange },
@@ -92,7 +93,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
         <button className={row} onClick={() => file.current?.click()}><Upload size={17} />Importar copia</button>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={onFile} aria-label="Archivo de copia" />
         <button className={row} onClick={toggle}>
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+          {theme === 'dark' ? <SunMedium size={17} /> : <Moon size={17} />}{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         </button>
         <p role="status" className={`px-2.5 pt-3 text-xs ${saved ? 'text-muted' : 'font-medium text-holiday'}`}>
           {saved ? 'Guardado en este navegador' : 'No se puede guardar en este navegador. Exporta una copia para no perder los cambios.'}

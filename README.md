@@ -21,8 +21,8 @@ Abre la web publicada en Chrome (Android) y pulsa **Instalar app** en el menú d
 | Acción | Cómo |
 | --- | --- |
 | Buscar o crear («Cena con Ana el viernes a las 21:00») | `Ctrl K`, `⌘ K` o `/` |
-| Cambiar de vista | `1` a `4` |
-| Mes o semana anterior / siguiente | `←` `→` |
+| Cambiar de vista | `1` a `5` |
+| Día, semana o mes anterior / siguiente | `←` `→` |
 | Evento nuevo | `N` |
 | Mover, estirar o crear eventos | Arrastrar en la semana; en el mes, a otro día |
 | Reservar hora para una tarea | Arrastrarla al horario |
@@ -48,7 +48,8 @@ src/
   lib/storage.ts      localStorage, exportar, importar y validación
   lib/quick.ts        Escritura rápida en lenguaje natural
   lib/install.ts      Instalación como app y uso sin conexión
+  lib/score.ts        Cumplimiento diario y avance de metas
   lib/route.ts        Navegación por hash
   components/         Barra lateral, diálogo de día y piezas comunes
-  views/              Anual, mensual, semanal, revisión y notas
+  views/              Hoy, anual, mensual, semanal, revisión y notas
 ```

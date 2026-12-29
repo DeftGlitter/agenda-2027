@@ -31,7 +31,7 @@ export function normalize(raw: unknown): State {
   const validWeek = (w: unknown): w is string => isDate(w) && mondayOf(w) === w && w >= FIRST_WEEK && w <= LAST_WEEK
 
   s.demoAnchor = validWeek(r.demoAnchor) ? r.demoAnchor : null
-  s.goals = list(r.goals).slice(0, MAX_GOALS).map((g) => ({ id: id(g.id), title: str(g.title), progress: Math.round(num(g.progress, 100)) }))
+  s.goals = list(r.goals).slice(0, MAX_GOALS).map((g) => ({ id: id(g.id), title: str(g.title), progress: Math.round(num(g.progress, 100)), current: num(g.current), target: num(g.target), unit: str(g.unit) }))
   for (const e of list(r.events)) {
     if (!isDate(e.date) || !inYear(e.date) || !str(e.title)) continue
     const start = isTime(e.start) ? e.start : ''
