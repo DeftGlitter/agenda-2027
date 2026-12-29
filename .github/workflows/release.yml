@@ -1,0 +1,34 @@
+name: Publicar release con el APK
+
+# Se lanza a mano desde la pestaña Actions. Adjunta el APK ya firmado de public/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Huella pública de la clave de firma: evita publicar un APK firmado con otra.
+      HUELLA: 8cffd60ac33cc206abef51ea12043d90c10e4c85e2f5e352b56b44ccdcf78d3e
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar la firma y leer la versión
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs public/agenda-2027.apk | tee firma.txt
+          grep -q "$HUELLA" firma.txt
+          version=$("$tools/aapt2" dump badging public/agenda-2027.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          test -n "$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Crear o actualizar la release
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" public/agenda-2027.apk --clobber
+          else
+            gh release create "v$VERSION" public/agenda-2027.apk --target "$GITHUB_SHA" --latest \
+              --title "Agenda 2027 v$VERSION" --notes-file android/NOTAS.md
+          fi
