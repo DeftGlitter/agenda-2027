@@ -1,6 +1,7 @@
 import type { CheckItem, State } from '../types'
-import { CATEGORIES, emptyMonth, emptyState, emptyWeek, MAX_GOALS, MAX_HABITS, PRIORITIES, uid } from './data'
+import { AREAS, CATEGORIES, emptyMonth, emptyState, emptyWeek, MAX_DREAMS, MAX_GOALS, MAX_HABITS, MAX_STICKERS, PRIORITIES, uid } from './data'
 import { FIRST_WEEK, inYear, isDate, isTime, LAST_WEEK, mondayOf, MONTH_KEYS, today } from './dates'
+import { MAX_METRICS } from './wellbeing'
 import { buildDemo, demoMonday } from './demo'
 
 export const KEY = 'agenda2027.data'
@@ -84,6 +85,28 @@ export function normalize(raw: unknown): State {
       balance: { highlight: str(bal.highlight), lesson: str(bal.lesson), focus: str(bal.focus), rating: Math.round(num(bal.rating, 5)) },
     }
   }
+  s.pending = checks(r.pending).filter((x) => x.text)
+  s.dreams = list(r.dreams).slice(0, MAX_DREAMS).filter((d) => str(d.title)).map((d) => ({
+    id: id(d.id), title: str(d.title), note: str(d.note), emoji: str(d.emoji).slice(0, 16), area: oneOf(d.area, AREAS, 'crecer'), done: d.done === true,
+    image: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(d.image)) ? str(d.image) : '',
+  }))
+  for (const [d, v] of Object.entries(obj(r.stickers)))
+    if (isDate(d) && inYear(d) && Array.isArray(v)) {
+      const own = v.filter((x) => typeof x === 'string' && x).map((x: string) => x.slice(0, 16)).slice(0, MAX_STICKERS)
+      if (own.length) s.stickers[d] = own
+    }
+  // Las agendas anteriores a esta función empiezan con los datos por defecto.
+  if (Array.isArray(r.metrics))
+    s.metrics = list(r.metrics).slice(0, MAX_METRICS).filter((m) => str(m.name)).map((m) => ({
+      id: id(m.id), name: str(m.name), emoji: str(m.emoji).slice(0, 16), kind: m.kind === 'cantidad' ? 'cantidad' : 'escala', unit: str(m.unit),
+      better: m.better === 'bajo' ? 'bajo' : m.better === 'neutro' ? 'neutro' : 'alto',
+    }))
+  const values = obj(r.metricLog)
+  for (const m of s.metrics) {
+    const own = Object.entries(obj(values[m.id])).filter(([d, v]) => isDate(d) && inYear(d) && typeof v === 'number' && isFinite(v))
+    if (own.length) s.metricLog[m.id] = Object.fromEntries(own.map(([d, v]) => [d, m.kind === 'escala' ? Math.min(5, Math.max(1, Math.round(v as number))) : num(v)]))
+  }
+  s.demoExtras = r.demoExtras === true && s.demoAnchor !== null
   s.notes = list(r.notes).filter((n) => str(n.text)).map((n) => ({ id: id(n.id), text: str(n.text), createdAt: str(n.createdAt) }))
   return s
 }

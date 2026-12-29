@@ -3,6 +3,9 @@ import { memo, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { byTime } from '../components/DayDialog'
 import { GoalBar, GoalDialog } from '../components/Goals'
 import { HabitsDialog } from '../components/HabitsDialog'
+import { CheckIn, MetricsButton } from '../components/CheckIn'
+import { EmojiButton, withEmoji } from '../components/Emoji'
+import { Stickers } from '../components/Stickers'
 import { Check } from '../components/ui'
 import { catVar, MAX_GOALS, uid } from '../lib/data'
 import { addDays, capital, FIRST_DAY, fmtDay, fmtLong, inYear, LAST_DAY, mondayOf, MONTH_KEYS, monthDays, monthName, startDay, today, WD_MIN, weekday, weekDays } from '../lib/dates'
@@ -33,6 +36,7 @@ export function TodayView({ day, go }: { day: string; go: Go }) {
           <p className="font-medium text-muted">{isToday ? 'Hoy' : wait > 0 ? `${wait === 1 ? 'Falta 1 día' : `Faltan ${wait} días`} para 2027` : 'Tu día'}</p>
           <h1 className="display text-3xl leading-tight sm:text-5xl">{capital(fmtLong(day))}</h1>
           {special && <p className="mt-0.5 font-semibold text-gilt">{special}</p>}
+          <div className="mt-1.5 -ml-1"><Stickers date={day} big /></div>
         </div>
         <div className="flex items-center">
           <button className="icon-btn" aria-label="Día anterior" disabled={day <= FIRST_DAY} onClick={() => go({ day: addDays(day, -1) })}><ChevronLeft size={20} /></button>
@@ -44,6 +48,10 @@ export function TodayView({ day, go }: { day: string; go: Go }) {
         <Card title="Tu día" className="lg:col-span-3"><Ring score={scores.get(day)!} /></Card>
         <Important day={day} />
         <Events day={day} />
+        <Card title="¿Cómo estás?" className="col-span-2 lg:col-span-12" action={
+          <span className="-my-1 flex items-center"><button className="btn !px-2 !py-1 text-xs text-muted" onClick={() => go({ view: 'bienestar' })}>Ver estadísticas</button><MetricsButton /></span>}>
+          <CheckIn date={day} />
+        </Card>
         <Goals />
         <Habits day={day} go={go} />
         <Week day={day} scores={scores} go={go} />
@@ -76,6 +84,7 @@ function Important({ day }: { day: string }) {
   const [text, setText] = useState('')
   const week = mondayOf(day)
   const tasks = state.tasks.filter((t) => t.day === day).sort((a, b) => RANK[a.priority] - RANK[b.priority])
+  const waiting = state.pending.filter((x) => !x.done)
   const loose = state.tasks.filter((t) => t.week === week && !t.day && !t.done)
   const add = (e: FormEvent) => {
     e.preventDefault()
@@ -96,13 +105,23 @@ function Important({ day }: { day: string }) {
       </ul>
       <form onSubmit={add} className="mt-auto flex items-center gap-1 pt-3">
         <input className="min-w-0 flex-1 border-b border-line bg-transparent py-1" placeholder="Añadir" aria-label="Añadir algo importante" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="icon-btn" aria-label="Guardar en lo importante" disabled={!text.trim()}><Plus size={18} /></button>
+        <EmojiButton className="icon-btn !w-6" onPick={(e) => setText((t) => withEmoji(t, e))} />
+        <button className="icon-btn !w-6" aria-label="Guardar en lo importante" disabled={!text.trim()}><Plus size={18} /></button>
       </form>
-      {loose.length > 0 && (
-        <select aria-label="Traer una tarea de la semana" value="" className="mt-1.5 w-full rounded bg-transparent py-1 text-xs text-muted hover:text-ink"
-          onChange={(e) => update((s) => { s.tasks.find((x) => x.id === e.target.value)!.day = day }, 'Tarea traída a este día')}>
-          <option value="">De la semana ({loose.length})</option>
-          {loose.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+      {loose.length + waiting.length > 0 && (
+        <select aria-label="Traer una tarea" value="" className="mt-1.5 w-full rounded bg-transparent py-1 text-xs text-muted hover:text-ink"
+          onChange={(e) => update((s) => {
+            const task = s.tasks.find((x) => x.id === e.target.value)
+            if (task) task.day = day
+            const item = s.pending.find((x) => x.id === e.target.value)
+            if (item) {
+              s.pending = s.pending.filter((x) => x !== item)
+              s.tasks.push({ id: uid(), title: item.text, priority: 'media', done: false, week, day })
+            }
+          }, 'Traída a este día')}>
+          <option value="">Traer tarea ({loose.length + waiting.length})</option>
+          {loose.length > 0 && <optgroup label="De la semana">{loose.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</optgroup>}
+          {waiting.length > 0 && <optgroup label="Cosas pendientes">{waiting.map((t) => <option key={t.id} value={t.id}>{t.text}</option>)}</optgroup>}
         </select>
       )}
     </Card>

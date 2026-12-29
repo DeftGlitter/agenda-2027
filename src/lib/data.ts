@@ -1,4 +1,5 @@
-import type { Category, MonthData, Priority, State, WeekData } from '../types'
+import type { Category, DreamArea, MonthData, Priority, State, WeekData } from '../types'
+import { DEFAULT_METRICS } from './wellbeing'
 
 export const CATEGORIES: { id: Category; name: string }[] = [
   { id: 'trabajo', name: 'Trabajo' },
@@ -11,6 +12,17 @@ export const PRIORITIES: { id: Priority; name: string }[] = [
   { id: 'media', name: 'Media' },
   { id: 'baja', name: 'Baja' },
 ]
+export const AREAS: { id: DreamArea; name: string; color: string }[] = [
+  { id: 'viajes', name: 'Viajes', color: '#2f7fb8' },
+  { id: 'hogar', name: 'Hogar', color: '#c77a1e' },
+  { id: 'relaciones', name: 'Relaciones', color: '#c0406f' },
+  { id: 'salud', name: 'Salud', color: '#2c8f67' },
+  { id: 'trabajo', name: 'Trabajo', color: '#5662b5' },
+  { id: 'dinero', name: 'Dinero', color: '#9a7b18' },
+  { id: 'crecer', name: 'Crecer', color: '#8a50b0' },
+]
+export const MAX_DREAMS = 30
+export const MAX_STICKERS = 4
 export const MAX_GOALS = 5
 export const MAX_HABITS = 15
 export const REVIEW_STEPS = 5
@@ -33,6 +45,7 @@ export const emptyMonth = (): MonthData => ({
 export const emptyState = (): State => ({
   version: 1, demoAnchor: null, goals: [], events: [], days: [], tasks: [],
   habits: [], habitLog: {}, weeks: {}, months: {}, notes: [],
+  pending: [], dreams: [], stickers: {}, metrics: DEFAULT_METRICS.map((m) => ({ ...m })), metricLog: {}, demoExtras: false,
 })
 
 /** Devuelve la semana o el mes dentro del borrador, creándolo si aún no existe. */

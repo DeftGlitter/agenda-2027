@@ -4,6 +4,7 @@ import { MAX_GOALS, uid } from '../lib/data'
 import { goalLabel, goalStep, setGoalValue } from '../lib/score'
 import { useStore } from '../store'
 import type { Goal } from '../types'
+import { EmojiButton, withEmoji } from './Emoji'
 import { Modal, parseMoney } from './ui'
 
 /** Barra de avance que se arrastra. */
@@ -45,8 +46,9 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
   return (
     <Modal title={goal ? 'Editar meta' : 'Nueva meta'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <label className="block"><span className="mb-1 block text-muted">Meta</span>
+        <div className="flex items-end gap-1"><label className="block min-w-0 flex-1"><span className="mb-1 block text-muted">Meta</span>
           <input data-focus={goal ? undefined : true} className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+          <EmojiButton onPick={(e) => setTitle((t) => withEmoji(t, e))} /></div>
         <div role="radiogroup" aria-label="Cómo se mide" className="flex rounded-lg bg-hover p-0.5">
           {[true, false].map((v) => (
             <button key={String(v)} type="button" role="radio" aria-checked={byAmount === v} onClick={() => setByAmount(v)}

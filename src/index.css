@@ -3,44 +3,44 @@
 
 :root {
   color-scheme: light;
-  /* Papel crema, verde bosque y marcas naranjas. */
-  --bg: #f7f2e6;
-  --side: #12382b;
-  --tint: #efe8d8;
-  --weekend: #f9f4e8;
-  --raise: #fffcf4;
-  --hover: #e9e1ce;
-  --line: #dcd2bc;
-  --ink: #17291f;
-  --muted: #586659;
-  --faint: #9fa391;
-  --accent: #1f6b4f;
-  --on-accent: #fffcf4;
+  /* Papel crema, vino tinto y marcas naranjas. */
+  --bg: #f9f2ec;
+  --side: #4b1026;
+  --tint: #f2e6df;
+  --weekend: #fbf5ef;
+  --raise: #fffbf7;
+  --hover: #eeded6;
+  --line: #dfcbc3;
+  --ink: #2b1219;
+  --muted: #6f5458;
+  --faint: #ae9797;
+  --accent: #7d1d3b;
+  --on-accent: #fffbf7;
   --gilt: #e76f1c;
-  --holiday: #b4232f;
+  --holiday: #c62f2a;
   --birthday: #a03a7c;
   --cat-trabajo: #2a5fa8;
   --cat-personal: #148560;
   --cat-salud: #b8651a;
   --cat-familia: #8552b3;
-  --shadow: 0 1px 2px rgb(23 41 31 / 0.05), 0 10px 30px -12px rgb(23 41 31 / 0.18);
+  --shadow: 0 1px 2px rgb(75 16 38 / 0.05), 0 10px 30px -12px rgb(75 16 38 / 0.18);
 }
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0e1f18;
-  --side: #0a1812;
-  --tint: #142a21;
-  --weekend: #152c22;
-  --raise: #183126;
-  --hover: #24402f;
-  --line: #2e4c3e;
-  --ink: #f4eedf;
-  --muted: #a6b8ab;
-  --faint: #5f7668;
-  --accent: #5fbf94;
-  --on-accent: #0a1812;
+  --bg: #210d15;
+  --side: #2c0a18;
+  --tint: #2c141e;
+  --weekend: #2f1520;
+  --raise: #351825;
+  --hover: #492534;
+  --line: #55303f;
+  --ink: #f8ece8;
+  --muted: #c3a5ab;
+  --faint: #7f606a;
+  --accent: #e88ba6;
+  --on-accent: #1b0c12;
   --gilt: #ff8a3c;
-  --holiday: #f0899a;
+  --holiday: #ff8070;
   --birthday: #e592c6;
   --cat-trabajo: #5b8fd6;
   --cat-personal: #3d9e7c;
@@ -54,11 +54,11 @@
   --bg: var(--side);
   --hover: rgb(255 255 255 / 0.08);
   --line: rgb(255 255 255 / 0.12);
-  --ink: #fff6df;
-  --muted: #b9cfc0;
-  --faint: #6d8b7b;
+  --ink: #fff3ea;
+  --muted: #dcb8bf;
+  --faint: #9a6674;
   --accent: #ffc04d;
-  --on-accent: #12382b;
+  --on-accent: #4b1026;
   --gilt: #ffc04d;
   --holiday: #ffab8f;
   --day-holiday: #ff8f7a;
@@ -98,7 +98,7 @@
   dialog:focus { outline: none; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   h1, h2, h3 { text-wrap: balance; }
-  dialog::backdrop { background: rgb(8 24 17 / 0.5); }
+  dialog::backdrop { background: rgb(30 6 15 / 0.5); }
 }
 
 @layer components {

@@ -2,6 +2,7 @@ import { Check as CheckIcon, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { Anchor } from '../store'
+import { EmojiButton, withEmoji } from './Emoji'
 
 export function Check({ checked, onChange, label, small }: { checked: boolean; onChange: () => void; label: string; small?: boolean }) {
   return (
@@ -77,7 +78,7 @@ export function Modal({ title, onClose, children, side, anchor }: { title: strin
 }
 
 /** Formulario de una línea para añadir elementos a una lista. */
-export function QuickAdd({ placeholder, onAdd, children }: { placeholder: string; onAdd: (text: string) => void; children?: ReactNode }) {
+export function QuickAdd({ placeholder, onAdd, children, emoji }: { emoji?: boolean; placeholder: string; onAdd: (text: string) => void; children?: ReactNode }) {
   const [text, setText] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -88,6 +89,7 @@ export function QuickAdd({ placeholder, onAdd, children }: { placeholder: string
   return (
     <form onSubmit={submit} className="mt-2 flex flex-wrap gap-2">
       <input className="field min-w-32 flex-1" value={text} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setText(e.target.value)} />
+      {emoji && <EmojiButton onPick={(e) => setText((t) => withEmoji(t, e))} />}
       {children}
       <button className="btn btn-line" disabled={!text.trim()}>Añadir</button>
     </form>

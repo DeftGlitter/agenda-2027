@@ -45,7 +45,7 @@ export function YearView({ route, go }: { route: Route; go: Go }) {
           {MONTH_KEYS.map((key) => <MiniMonth key={key} month={key} index={index} go={go} openDay={openDay} onPeek={onPeek} showHolidays={!hidden.has('festivos')} />)}
         </div>
       </section>
-      {peek && <PeekCard peek={peek} entry={index[peek.date]} />}
+      {peek && <PeekCard peek={peek} entry={index[peek.date]} stickers={state.stickers[peek.date]} />}
       <Dates />
     </>
   )
@@ -56,15 +56,16 @@ type Index = Record<string, { events: CalEvent[]; days: CustomDay[] }>
 interface Peek { date: string; x: number; top: number; bottom: number }
 
 /** Avance del día bajo el ratón. Solo aparece si hay algo que contar. */
-function PeekCard({ peek, entry }: { peek: Peek; entry?: Index[string] }) {
+function PeekCard({ peek, entry, stickers }: { peek: Peek; stickers?: string[]; entry?: Index[string] }) {
   const h = holidayOn(peek.date)
-  if (!h && !entry) return null
+  if (!h && !entry && !stickers) return null
   const above = peek.bottom > window.innerHeight - 190
   const x = Math.min(Math.max(peek.x, 130), window.innerWidth - 130)
   return (
     <div aria-hidden className="pointer-events-none fixed z-10 w-60 -translate-x-1/2" style={above ? { left: x, bottom: window.innerHeight - peek.top + 6 } : { left: x, top: peek.bottom + 4 }}>
       <div className="rise rounded-lg bg-raise p-3.5 shadow-xl">
         <p className="display mb-1.5 text-base">{capital(fmtLong(peek.date))}</p>
+        {stickers && <p className="mb-1 text-2xl">{stickers.join(' ')}</p>}
         {h && <p className="font-medium text-holiday">{h.name}</p>}
         {entry?.days.map((d) => <p key={d.id} className={`font-medium ${d.kind === 'cumple' ? 'text-birthday' : 'text-holiday'}`}>{d.name}</p>)}
         {entry?.events.toSorted((a, b) => a.start.localeCompare(b.start)).slice(0, 5).map((e) => (
@@ -140,7 +141,7 @@ function Goals() {
         ))}
       </ul>
       {editing && <GoalDialog goal={editing} onClose={() => setEditing(null)} />}
-      {goals.length < MAX_GOALS && <div className="max-w-md pt-3"><QuickAdd placeholder="Nueva meta" onAdd={(title) => update((s) => { s.goals.push({ id: uid(), title, progress: 0, current: 0, target: 0, unit: '' }) })} /></div>}
+      {goals.length < MAX_GOALS && <div className="max-w-md pt-3"><QuickAdd emoji placeholder="Nueva meta" onAdd={(title) => update((s) => { s.goals.push({ id: uid(), title, progress: 0, current: 0, target: 0, unit: '' }) })} /></div>}
     </section>
   )
 }

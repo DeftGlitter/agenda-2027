@@ -1,4 +1,4 @@
-import { Menu, Search, X } from 'lucide-react'
+import { Ellipsis, Menu, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DayDialog } from './components/DayDialog'
 import { Scene } from './components/Scene'
@@ -6,13 +6,19 @@ import { Palette } from './components/Palette'
 import { NAV, Sidebar } from './components/Sidebar'
 import { Modal } from './components/ui'
 import { addDays, FIRST_WEEK, inYear, LAST_WEEK, MONTH_KEYS, startDay, weekDays } from './lib/dates'
-import { useRoute } from './lib/route'
+import { useRoute, type View } from './lib/route'
 import { useStore } from './store'
+import { DreamsView } from './views/DreamsView'
 import { InboxView } from './views/InboxView'
 import { MonthView } from './views/MonthView'
+import { PendingView } from './views/PendingView'
 import { TodayView } from './views/TodayView'
 import { WeekView } from './views/WeekView'
+import { WellbeingView } from './views/WellbeingView'
 import { YearView } from './views/YearView'
+
+/** Vistas a mano en el móvil; el resto está en «Más». */
+const MOBILE: View[] = ['hoy', 'mes', 'semana', 'pendientes']
 
 export default function App() {
   const { route, go } = useRoute()
@@ -23,7 +29,7 @@ export default function App() {
 
   useEffect(() => { main.current?.scrollTo(0, 0) }, [route.view])
 
-  // Atajos: 1–5 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
+  // Atajos: 1–8 cambian de vista, ←/→ pasan página, N crea un evento, Ctrl+K o / abren la búsqueda.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
@@ -34,14 +40,14 @@ export default function App() {
         e.preventDefault()
         if (route.view === 'hoy') return openDay({ date: route.day, eventId: null })
         const days = route.view === 'mes' ? [`${route.month}-01`] : weekDays(route.week).filter(inYear)
-        const near = route.view === 'anual' || startDay().startsWith(route.month) && route.view === 'mes' || days.includes(startDay())
+        const near = !['mes', 'semana', 'revision'].includes(route.view) || startDay().startsWith(route.month) && route.view === 'mes' || days.includes(startDay())
         openDay({ date: near ? startDay() : days[0], eventId: null })
-      } else if (/^[1-5]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
+      } else if (/^[1-8]$/.test(e.key)) go({ view: NAV[Number(e.key) - 1].id })
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const n = e.key === 'ArrowRight' ? 1 : -1
         if (route.view === 'mes') { const m = MONTH_KEYS[MONTH_KEYS.indexOf(route.month) + n]; if (m) go({ month: m }) }
         else if (route.view === 'hoy') { const d = addDays(route.day, n); if (inYear(d)) go({ day: d }) }
-        else if (route.view !== 'anual') { const w = addDays(route.week, 7 * n); if (w >= FIRST_WEEK && w <= LAST_WEEK) go({ week: w }) }
+        else if (route.view === 'semana' || route.view === 'revision') { const w = addDays(route.week, 7 * n); if (w >= FIRST_WEEK && w <= LAST_WEEK) go({ week: w }) }
       }
     }
     window.addEventListener('keydown', onKey)
@@ -70,18 +76,22 @@ export default function App() {
           {route.view === 'anual' && <YearView route={route} go={go} />}
           {route.view === 'mes' && <MonthView route={route} go={go} />}
           {route.view === 'semana' && <WeekView key={route.week} route={route} go={go} />}
+          {route.view === 'pendientes' && <PendingView />}
+          {route.view === 'suenos' && <DreamsView />}
+          {route.view === 'bienestar' && <WellbeingView />}
           {route.view === 'revision' && <InboxView monday={route.week} go={go} />}
         </div>
       </main>
       </div>
 
       <nav aria-label="Vistas" className="cover grid grid-cols-5 bg-side pb-[env(safe-area-inset-bottom)] md:hidden">
-        {NAV.map(({ id, short, Icon }) => (
+        {NAV.filter((n) => MOBILE.includes(n.id)).map(({ id, short, Icon }) => (
           <button key={id} aria-current={route.view === id ? 'page' : undefined} onClick={() => go({ view: id })}
             className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${route.view === id ? 'text-accent' : 'text-muted'}`}>
             <Icon size={20} />{short}
           </button>
         ))}
+        <button onClick={() => setMenu(true)} className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${MOBILE.includes(route.view) ? 'text-muted' : 'text-accent'}`}><Ellipsis size={20} />Más</button>
       </nav>
 
       {menu && (

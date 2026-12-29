@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { MAX_HABITS, uid } from '../lib/data'
 import { useStore } from '../store'
+import { EmojiButton, withEmoji } from './Emoji'
 import { Modal } from './ui'
 
 /** Editor de hábitos. Trabaja sobre una copia: nada cambia hasta pulsar «Guardar». */
@@ -40,9 +41,10 @@ export function HabitsDialog({ onClose }: { onClose: () => void }) {
             <li key={h.id} className="flex items-center gap-0.5">
               <input className="field mr-1" value={h.name} maxLength={60} placeholder="Escribe un hábito" aria-label={`Hábito ${i + 1}`}
                 onChange={(e) => setRows((r) => r.map((x) => (x.id === h.id ? { ...x, name: e.target.value } : x)))} />
-              <button type="button" className="icon-btn !w-7" aria-label={`Subir hábito ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={17} /></button>
-              <button type="button" className="icon-btn !w-7" aria-label={`Bajar hábito ${i + 1}`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ChevronDown size={17} /></button>
-              <button type="button" className="icon-btn" aria-label={`Quitar hábito ${i + 1}`} onClick={() => setRows((r) => r.filter((x) => x.id !== h.id))}><Trash2 size={16} /></button>
+              <EmojiButton label={`Emoji para el hábito ${i + 1}`} className="icon-btn !w-7" onPick={(e) => setRows((r) => r.map((x) => (x.id === h.id ? { ...x, name: withEmoji(x.name, e) } : x)))} />
+              <button type="button" className="icon-btn !w-7 max-sm:!w-6" aria-label={`Subir hábito ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={17} /></button>
+              <button type="button" className="icon-btn !w-7 max-sm:!w-6" aria-label={`Bajar hábito ${i + 1}`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ChevronDown size={17} /></button>
+              <button type="button" className="icon-btn max-sm:!w-7" aria-label={`Quitar hábito ${i + 1}`} onClick={() => setRows((r) => r.filter((x) => x.id !== h.id))}><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>

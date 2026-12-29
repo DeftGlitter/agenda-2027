@@ -22,7 +22,7 @@ export function CheckList({ items, pick, placeholder, empty }: { items: CheckIte
           </li>
         ))}
       </ul>
-      <QuickAdd placeholder={placeholder} onAdd={(text) => update((s) => { pick(s).push({ id: uid(), text, done: false }) })} />
+      <QuickAdd emoji placeholder={placeholder} onAdd={(text) => update((s) => { pick(s).push({ id: uid(), text, done: false }) })} />
     </>
   )
 }

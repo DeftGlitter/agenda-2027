@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, HeartPulse, ListTodo, Sparkles, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Smartphone, Sun, SunMedium, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
 import { useInstall } from '../lib/install'
@@ -13,6 +13,9 @@ export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[
   { id: 'anual', name: 'Visión anual', short: 'Año', Icon: LayoutGrid },
   { id: 'mes', name: 'Vista mensual', short: 'Mes', Icon: CalendarDays },
   { id: 'semana', name: 'Vista semanal', short: 'Semana', Icon: CalendarRange },
+  { id: 'pendientes', name: 'Cosas pendientes', short: 'Pendientes', Icon: ListTodo },
+  { id: 'suenos', name: 'Mapa de sueños', short: 'Sueños', Icon: Sparkles },
+  { id: 'bienestar', name: 'Bienestar', short: 'Bienestar', Icon: HeartPulse },
   { id: 'revision', name: 'Revisión y notas', short: 'Notas', Icon: Inbox },
 ]
 
@@ -59,8 +62,9 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
   }
 
   const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors font-medium text-muted hover:bg-hover hover:text-ink'
+  const tool = 'flex flex-col items-center gap-1 rounded-md py-2 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink'
   return (
-    <div className="flex h-full flex-col p-3">
+    <div className="flex min-h-full flex-col p-3">
       <p className="px-2.5 pt-2 pb-4"><span className="block text-muted">Agenda</span><span className="display block text-5xl leading-none text-gilt">2027</span></p>
       <button className="mb-3 flex items-center gap-2.5 rounded-md border border-line px-2.5 py-2 text-left text-muted transition-colors hover:bg-hover hover:text-ink" onClick={() => { onNavigate?.(); onSearch() }}>
         <Search size={16} /><span className="flex-1">Buscar o crear</span><kbd className="font-sans text-xs max-md:hidden">Ctrl K</kbd>
@@ -71,6 +75,7 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
             className={`${row} ${view === id ? 'bg-hover !text-ink' : ''}`}>
             <Icon size={17} className={view === id ? 'text-accent' : ''} />
             <span className="flex-1">{name}</span>
+            {id === 'pendientes' && state.pending.some((x) => !x.done) && <span className="text-xs tabular-nums">{state.pending.filter((x) => !x.done).length}</span>}
             {id === 'revision' && state.notes.length > 0 && <span className="text-xs tabular-nums">{state.notes.length}</span>}
           </button>
         ))}
@@ -90,12 +95,12 @@ export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go:
             onNavigate?.()
           }}><Eraser size={17} />Limpiar datos de ejemplo</button>
         )}
-        <button className={row} onClick={() => { exportBackup(state); notify('Copia de seguridad exportada'); onNavigate?.() }}><Download size={17} />Exportar copia</button>
-        <button className={row} onClick={() => file.current?.click()}><Upload size={17} />Importar copia</button>
+        <div className="grid grid-cols-3 gap-1 pt-1">
+          <button className={tool} aria-label="Exportar copia" onClick={() => { exportBackup(state); notify('Copia de seguridad exportada'); onNavigate?.() }}><Download size={17} />Exportar</button>
+          <button className={tool} aria-label="Importar copia" onClick={() => file.current?.click()}><Upload size={17} />Importar</button>
+          <button className={tool} aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'} onClick={toggle}>{theme === 'dark' ? <SunMedium size={17} /> : <Moon size={17} />}{theme === 'dark' ? 'Claro' : 'Oscuro'}</button>
+        </div>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={onFile} aria-label="Archivo de copia" />
-        <button className={row} onClick={toggle}>
-          {theme === 'dark' ? <SunMedium size={17} /> : <Moon size={17} />}{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-        </button>
         <p role="status" className={`px-2.5 pt-3 text-xs ${saved ? 'text-muted' : 'font-medium text-holiday'}`}>
           {saved ? 'Guardado en este navegador' : 'No se puede guardar en este navegador. Exporta una copia para no perder los cambios.'}
         </p>

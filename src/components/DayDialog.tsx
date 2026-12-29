@@ -6,6 +6,8 @@ import { holidayOn } from '../lib/holidays'
 import type { Go } from '../lib/route'
 import { useStore, type DayRequest } from '../store'
 import type { CalEvent, Category, DayKind } from '../types'
+import { EmojiButton, withEmoji } from './Emoji'
+import { Stickers } from './Stickers'
 import { Modal } from './ui'
 
 type Kind = 'evento' | DayKind
@@ -36,6 +38,7 @@ export function DayDialog({ request, go }: { request: DayRequest; go: Go }) {
   const tasks = state.tasks.filter((t) => t.day === date)
   return (
     <Modal title={capital(fmtLong(date))} onClose={close} anchor={anchor}>
+      <div className="-mt-1 mb-2 -ml-1.5"><Stickers date={date} /></div>
       <div className="space-y-1">
         {holiday && (
           <p className="font-medium text-holiday">{holiday.name}{holiday.note && <span className="font-normal text-muted"> · {holiday.note}</span>}</p>
@@ -109,8 +112,11 @@ function EventForm({ request, event, onDone }: { request: DayRequest; event?: Ca
           ))}
         </div>
       )}
-      <label className="block"><span className="mb-1 block text-muted">Nombre</span>
-        <input data-focus={event ? undefined : true} className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <div className="flex items-end gap-1">
+        <label className="block min-w-0 flex-1"><span className="mb-1 block text-muted">Nombre</span>
+          <input data-focus={event ? undefined : true} className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <EmojiButton onPick={(e) => setTitle((t) => withEmoji(t, e))} />
+      </div>
       <label className="block"><span className="mb-1 block text-muted">Fecha</span>
         <input type="date" className="field" min={FIRST_DAY} max={LAST_DAY} value={date} onChange={(e) => setDate(e.target.value)} /></label>
       {kind === 'evento' && (

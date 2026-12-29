@@ -4,6 +4,7 @@ import { CalendarBar } from '../components/CalendarBar'
 import { CheckList } from '../components/CheckList'
 import { byTime } from '../components/DayDialog'
 import { HabitsDialog } from '../components/HabitsDialog'
+import { Stickers } from '../components/Stickers'
 import { EditableText, Empty, money, MoneyField, Progress, QuickAdd } from '../components/ui'
 import { emptyMonth, MAX_HABITS, monthOf, uid } from '../lib/data'
 import { addDays, capital, fmtLong, fmtShort, inYear, isoWeek, MONTH_KEYS, monthDays, monthGrid, monthName, startDay, today, WD_MIN, WD_SHORT, weekday, mondayOf } from '../lib/dates'
@@ -107,7 +108,9 @@ function Calendar({ month, go, selected, onSelect, onMove }: { month: string; go
           if (!inYear(d)) return <div key={d} className={`${line} flex h-14 justify-center p-1.5 text-faint tabular-nums md:h-(--row) md:justify-end md:pr-3 ${wd > 4 ? 'md:bg-weekend' : ''}`} style={{ '--row': `${rowHeight}px` } as React.CSSProperties}>{n}</div>
           const inside = d.startsWith(month)
           const items = itemsOf(d)
-          const shown = items.length > room ? items.slice(0, room - 1) : items
+          // Las pegatinas ocupan una línea y media al pie del día.
+          const lines = Math.max(2, room - (state.stickers[d] ? 1 : 0))
+          const shown = items.length > lines ? items.slice(0, lines - 1) : items
           const red = items.some((x) => x.color === 'var(--holiday)')
           return (
             <div key={d} data-date={d} style={{ '--row': `${rowHeight}px` } as React.CSSProperties}
@@ -138,6 +141,7 @@ function Calendar({ month, go, selected, onSelect, onMove }: { month: string; go
                 </span>
               ))}
               {items.length > shown.length && <span className="hidden px-1.5 text-xs font-medium text-muted md:block">{items.length - shown.length} más</span>}
+              {state.stickers[d] && <span aria-hidden className="pointer-events-none absolute max-md:top-0 max-md:right-0 max-md:text-sm md:right-2 md:bottom-1 md:text-2xl">{state.stickers[d].slice(0, window.innerWidth < 768 ? 1 : 4).join('')}</span>}
               <span className="flex gap-0.5 md:hidden">
                 {items.slice(0, 4).map((x) => <i key={x.id} className="size-1.5 rounded-full" style={{ background: x.color }} />)}
               </span>
@@ -155,7 +159,7 @@ function DayList({ date }: { date: string }) {
   const items = useItems()(date)
   return (
     <section aria-label="Día elegido" className="mt-5 md:hidden">
-      <h2 className="mb-1 text-base font-semibold">{capital(fmtLong(date))}</h2>
+      <div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-base font-semibold">{capital(fmtLong(date))}</h2><Stickers date={date} /></div>
       {!items.length && <Empty>Nada previsto. Pulsa + para añadir algo.</Empty>}
       <ul className="divide-y divide-line">
         {items.map((x) => (

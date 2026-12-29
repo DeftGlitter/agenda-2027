@@ -234,6 +234,7 @@ function Schedule({ monday }: { monday: string }) {
                 className="mt-1.5 mb-1.5 hidden w-full items-center justify-center gap-1.5 rounded-md py-1 transition-colors hover:bg-hover disabled:hover:bg-transparent md:flex">
                 <span className={d === now ? 'font-medium text-gilt' : 'text-muted'}>{WD_SHORT[i]}</span>
                 <span className={`flex h-8 min-w-8 items-center justify-center rounded-full text-xl tabular-nums ${d === now ? 'bg-gilt font-bold text-white' : h ? 'font-semibold text-holiday' : 'font-medium'}`}>{Number(d.slice(8))}</span>
+                {state.stickers[d]?.slice(0, 2).map((e, k) => <span key={k} className="-mx-0.5 text-lg">{e}</span>)}
               </button>
               {chips.map((c) => (
                 <button key={c.id} style={{ '--c': c.color } as React.CSSProperties} title={c.text}
@@ -365,7 +366,7 @@ function Tasks({ monday }: { monday: string }) {
           </li>
         ))}
       </ul>
-      <QuickAdd placeholder="Nueva tarea" onAdd={(title) => update((s) => { s.tasks.push({ id: uid(), title, priority, done: false, week: monday, day: '' }) })}>
+      <QuickAdd emoji placeholder="Nueva tarea" onAdd={(title) => update((s) => { s.tasks.push({ id: uid(), title, priority, done: false, week: monday, day: '' }) })}>
         <select className="field !w-auto" aria-label="Prioridad de la nueva tarea" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
           {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

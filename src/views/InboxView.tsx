@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronLeft, ChevronRight, ListPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { EmojiButton } from '../components/Emoji'
 import { Check, EditableText, Empty, Header, money, Progress } from '../components/ui'
 import { emptyMonth, emptyWeek, monthOf, uid, weekOf } from '../lib/data'
 import { addDays, FIRST_WEEK, fmtShort, isDate, isoWeek, LAST_WEEK, MONTH_KEYS, monthDays, monthName, weekLabel } from '../lib/dates'
@@ -40,7 +41,8 @@ function Notes({ monday }: { monday: string }) {
         onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
       <div className="mt-1.5 flex items-center justify-between">
         <span className="text-xs text-muted">Intro guarda, Mayús + Intro añade una línea</span>
-        <button className="btn btn-main" disabled={!text.trim()} onClick={add}>Guardar nota</button>
+        <span className="flex items-center gap-1"><EmojiButton onPick={(e) => setText((t) => (t && !/\s$/.test(t) ? `${t} ${e}` : t + e))} />
+        <button className="btn btn-main" disabled={!text.trim()} onClick={add}>Guardar nota</button></span>
       </div>
       <ul className="mt-4 space-y-2">
         {!state.notes.length && <li><Empty>La bandeja está vacía.</Empty></li>}
