@@ -5,7 +5,7 @@ import type { State } from './types'
 interface Toast { message: string; undo?: () => void }
 interface ConfirmRequest { title: string; body: string; action: string; onConfirm: () => void }
 /** `null` abre un evento nuevo; un id, ese evento; `undefined`, solo el resumen del día. */
-export interface DayRequest { date: string; eventId?: string | null; start?: string }
+export interface DayRequest { date: string; eventId?: string | null; start?: string; end?: string }
 
 interface Store {
   state: State

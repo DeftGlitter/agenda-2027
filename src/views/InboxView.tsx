@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronLeft, ChevronRight, ListPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, EditableText, Empty, Header, money } from '../components/ui'
+import { Check, EditableText, Empty, Header, money, Progress } from '../components/ui'
 import { emptyMonth, emptyWeek, monthOf, uid, weekOf } from '../lib/data'
 import { addDays, FIRST_WEEK, fmtShort, isDate, isoWeek, LAST_WEEK, MONTH_KEYS, monthDays, monthName, weekLabel } from '../lib/dates'
 import type { Go } from '../lib/route'
@@ -42,10 +42,10 @@ function Notes({ monday }: { monday: string }) {
         <span className="text-xs text-muted">Intro guarda, Mayús + Intro añade una línea</span>
         <button className="btn btn-main" disabled={!text.trim()} onClick={add}>Guardar nota</button>
       </div>
-      <ul className="mt-3 divide-y divide-line">
+      <ul className="mt-4 space-y-2">
         {!state.notes.length && <li><Empty>La bandeja está vacía.</Empty></li>}
         {state.notes.map((n) => (
-          <li key={n.id} className="group py-2.5">
+          <li key={n.id} className="group rise rounded-lg bg-raise px-3.5 pt-2.5 pb-1.5 shadow-(--shadow)">
             <textarea className="plain field-sizing-content resize-none" rows={1} value={n.text} aria-label="Nota"
               onChange={(e) => update((s) => { s.notes.find((x) => x.id === n.id)!.text = e.target.value })}
               onBlur={() => { if (!n.text.trim()) update((s) => { s.notes = s.notes.filter((x) => x.id !== n.id) }) }} />
@@ -84,7 +84,7 @@ function Timer() {
   const running = endsAt !== null
   return (
     <div className="flex items-center gap-1">
-      <span role="timer" aria-label="Tiempo restante" className={`text-lg font-semibold tabular-nums ${left === 0 ? 'text-holiday' : ''}`}>
+      <span role="timer" aria-label="Tiempo restante" className={`display text-3xl tabular-nums ${left === 0 ? 'text-holiday' : ''}`}>
         {String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}
       </span>
       <button className="icon-btn" disabled={!left} aria-label={running ? 'Pausar temporizador' : 'Iniciar temporizador'}
@@ -128,7 +128,8 @@ function WeeklyReview({ monday, go }: { monday: string; go: Go }) {
         </div>
         <Timer />
       </div>
-      <ol>
+      <Progress label="Pasos de la revisión" value={(review.steps.filter(Boolean).length / review.steps.length) * 100} />
+      <ol className="mt-3">
         {step(0, 2, 'Vacía la bandeja', <p className="text-muted">{state.notes.length
           ? `Tienes ${state.notes.length} ${state.notes.length === 1 ? 'nota' : 'notas'}: conviértelas en tareas o elimínalas.` : 'No quedan notas por revisar.'}</p>)}
         {step(1, 4, '¿Qué funcionó?', <>
@@ -153,7 +154,7 @@ function WeeklyReview({ monday, go }: { monday: string; go: Go }) {
           }, 'Tareas pasadas a la semana siguiente')}>Pasar todas a la semana siguiente</button>}
         </>)}
         {step(4, 2, 'Prepara la semana siguiente', hasNext
-          ? <div className="[&_ol]:!grid-cols-1"><TopThree monday={next} title="" /></div>
+          ? <div className="[&_li]:!bg-tint [&_li]:!shadow-none [&_ol]:!grid-cols-1"><TopThree monday={next} title="" /></div>
           : <p className="text-muted">Es la última semana del año. Repasa tus metas en la visión anual.</p>)}
       </ol>
     </section>
@@ -190,7 +191,7 @@ function Balance({ monday }: { monday: string }) {
       </div>
       <dl className="my-4 flex flex-wrap gap-x-10 gap-y-3">
         {stats.map(([name, value]) => (
-          <div key={name}><dt className="text-xs text-muted">{name}</dt><dd className="text-base font-semibold tabular-nums">{value}</dd></div>
+          <div key={name}><dt className="text-xs text-muted">{name}</dt><dd className="display text-2xl tabular-nums">{value}</dd></div>
         ))}
       </dl>
       <div className="grid gap-4 md:grid-cols-3">

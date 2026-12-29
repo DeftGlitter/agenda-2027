@@ -1,48 +1,74 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bodoni-moda/opsz.css';
 
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --side: #f5f6f8;
-  --raise: #ffffff;
-  --hover: #eef0f3;
-  --line: #e3e6ea;
-  --ink: #1c2026;
-  --muted: #5d6570;
-  --faint: #a3aab4;
-  --accent: #2463c7;
-  --on-accent: #ffffff;
-  --holiday: #c23a2e;
-  --birthday: #b83280;
-  --cat-trabajo: #2f6fd6;
-  --cat-personal: #1b8a63;
-  --cat-salud: #bd6a12;
-  --cat-familia: #7d4fc4;
+  /* Papel azul pálido, tinta marino y cantos dorados. */
+  --bg: #edf3f6;
+  --side: #14203a;
+  --tint: #e2ebf0;
+  --raise: #f8fbfc;
+  --hover: #dde7ed;
+  --line: #cbd8df;
+  --ink: #14203a;
+  --muted: #516076;
+  --faint: #93a2b2;
+  --accent: #1d3767;
+  --on-accent: #f8fbfc;
+  --gilt: #a27a2c;
+  --holiday: #a5263d;
+  --birthday: #a03a7c;
+  --cat-trabajo: #2a5fa8;
+  --cat-personal: #148560;
+  --cat-salud: #b8651a;
+  --cat-familia: #8552b3;
+  --shadow: 0 1px 2px rgb(20 32 58 / 0.05), 0 10px 30px -12px rgb(20 32 58 / 0.18);
 }
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #1a1c20;
-  --side: #141619;
-  --raise: #24272c;
-  --hover: #2a2e34;
-  --line: #31353c;
-  --ink: #e8eaed;
-  --muted: #a0a7b1;
-  --faint: #636a75;
-  --accent: #7aa9f7;
-  --on-accent: #10203a;
-  --holiday: #f28779;
-  --birthday: #ee8bc0;
-  --cat-trabajo: #7aa9f7;
-  --cat-personal: #5fc79c;
-  --cat-salud: #e5a35a;
-  --cat-familia: #b497ee;
+  --bg: #101a2c;
+  --side: #0a111f;
+  --tint: #162238;
+  --raise: #18253c;
+  --hover: #203049;
+  --line: #2a3a55;
+  --ink: #e8eef4;
+  --muted: #9dacc0;
+  --faint: #5d6e88;
+  --accent: #d3ae66;
+  --on-accent: #171208;
+  --gilt: #d3ae66;
+  --holiday: #f0899a;
+  --birthday: #e592c6;
+  --cat-trabajo: #5b8fd6;
+  --cat-personal: #3d9e7c;
+  --cat-salud: #c9803a;
+  --cat-familia: #a076d0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 14px 36px -12px rgb(0 0 0 / 0.55);
+}
+/* La tapa: siempre oscura, con sus propios valores en ambos temas. */
+.cover {
+  color-scheme: dark;
+  --bg: var(--side);
+  --hover: rgb(255 255 255 / 0.08);
+  --line: rgb(255 255 255 / 0.12);
+  --ink: #eef3f7;
+  --muted: #a3b0c5;
+  --faint: #62718c;
+  --accent: #d9b56f;
+  --on-accent: #171208;
+  --gilt: #d9b56f;
+  --holiday: #f29aa8;
+  color: var(--ink);
 }
 
 @theme inline {
   --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bodoni Moda Variable', 'Didot', 'Bodoni MT', Georgia, serif;
   --color-bg: var(--bg);
+  --color-tint: var(--tint);
+  --color-gilt: var(--gilt);
   --color-side: var(--side);
   --color-raise: var(--raise);
   --color-hover: var(--hover);
@@ -64,37 +90,39 @@
   ::placeholder { color: var(--muted); opacity: 0.8; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   h1, h2, h3 { text-wrap: balance; }
-  dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+  dialog::backdrop { background: rgb(10 17 31 / 0.5); }
 }
 
 @layer components {
+  /* Tamaño óptico pequeño: trazos finos más gruesos, para que un 4 no parezca un 1. */
+  .display { @apply font-display font-medium tracking-tight; font-variation-settings: 'opsz' 11; }
   .field {
-    @apply w-full min-w-0 rounded-md border border-line bg-bg px-2.5 py-1.5 text-ink;
+    @apply w-full min-w-0 rounded-md border border-line bg-raise px-2.5 py-1.5 text-ink;
   }
   /* Campo sin borde que se edita "en el sitio", como en Notion. */
   .plain {
     @apply w-full min-w-0 rounded bg-transparent px-1.5 py-1 -mx-1.5 text-ink hover:bg-hover focus:bg-hover;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium whitespace-nowrap hover:bg-hover disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium whitespace-nowrap transition active:scale-[.97] hover:bg-hover disabled:opacity-40;
   }
   .btn-line { @apply border border-line; }
   .btn-main { @apply bg-accent text-on-accent hover:bg-accent hover:brightness-110; }
   .icon-btn {
-    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink disabled:opacity-30;
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition active:scale-90 hover:bg-hover hover:text-ink disabled:opacity-30;
   }
-  .panel { @apply rounded-xl border border-line p-4; }
+  .panel { @apply rounded-lg bg-raise p-5; box-shadow: var(--shadow); }
   .chip {
-    background: color-mix(in oklab, var(--c) 13%, var(--bg));
+    background: color-mix(in oklab, var(--c) 15%, var(--raise));
     color: color-mix(in oklab, var(--c) 72%, var(--ink));
   }
 }
 
 /* Barra de progreso que se arrastra para actualizar una meta. */
 .progress {
-  --track: linear-gradient(to right, var(--accent) var(--v), var(--hover) var(--v));
+  --track: linear-gradient(to right, var(--gilt) var(--v), var(--hover) var(--v));
   appearance: none;
-  height: 24px;
+  height: 28px;
   background: transparent;
   cursor: pointer;
 }
@@ -102,12 +130,15 @@
 .progress::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
 .progress::-webkit-slider-thumb {
   appearance: none; width: 14px; height: 14px; margin-top: -4px;
-  border: 2px solid var(--accent); border-radius: 50%; background: var(--bg);
+  border: 2px solid var(--gilt); border-radius: 50%; background: var(--raise);
 }
 .progress::-moz-range-thumb {
   box-sizing: border-box; width: 14px; height: 14px;
-  border: 2px solid var(--accent); border-radius: 50%; background: var(--bg);
+  border: 2px solid var(--gilt); border-radius: 50%; background: var(--raise);
 }
+
+/* En oscuro el acento es dorado: las barras usan azul para que destaque la activa. */
+[data-theme='dark'] .dark-bar { background: var(--cat-trabajo); }
 
 /* Acciones secundarias: aparecen al pasar el ratón, siempre visibles en táctil. */
 @media (hover: hover) {
@@ -119,5 +150,26 @@
   input, textarea, select { font-size: 16px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, ::view-transition-old(root), ::view-transition-new(root) { transition: none !important; animation: none !important; }
 }
+
+/* Movimiento: pasar página, abrir diálogos y marcar casillas. */
+@keyframes page-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes page-prev { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes page-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { 40% { transform: scale(1.22); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes backdrop { from { opacity: 0; } }
+@keyframes drawer { from { transform: translateX(-100%); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes reveal-theme { from { clip-path: circle(0 at var(--x) var(--y)); } }
+.page-next { animation: page-next 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.page-prev { animation: page-prev 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.page-fade { animation: page-fade 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pop { animation: pop 0.24s ease-out; }
+.rise, dialog[open] { animation: rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog.drawer[open] { animation: drawer 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog[open]::backdrop { animation: backdrop 0.2s; }
+.grow { transform-origin: bottom; animation: grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: reveal-theme 0.45s ease-out; }

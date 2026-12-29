@@ -72,7 +72,7 @@ function EventForm({ request, event, onDone }: { request: DayRequest; event?: Ca
   const [date, setDate] = useState(event?.date ?? request.date)
   const initialStart = event ? event.start : (request.start ?? '')
   const [start, setStart] = useState(initialStart)
-  const [end, setEnd] = useState(event ? event.end : initialStart ? fromMin(Math.min(toMin(initialStart) + 60, 1439)) : '')
+  const [end, setEnd] = useState(event ? event.end : request.end ? request.end : initialStart ? fromMin(Math.min(toMin(initialStart) + 60, 1439)) : '')
   const [category, setCategory] = useState<Category>(event?.category ?? 'personal')
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [error, setError] = useState('')
@@ -103,7 +103,7 @@ function EventForm({ request, event, onDone }: { request: DayRequest; event?: Ca
         <div role="radiogroup" aria-label="Tipo" className="flex rounded-lg bg-hover p-0.5">
           {KINDS.map((k) => (
             <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}
-              className={`flex-1 rounded-md px-2 py-1.5 font-medium ${kind === k.id ? 'bg-bg shadow-sm' : 'text-muted'}`}>{k.name}</button>
+              className={`flex-1 rounded-md px-2 py-1.5 font-medium ${kind === k.id ? 'bg-raise shadow-sm' : 'text-muted'}`}>{k.name}</button>
           ))}
         </div>
       )}

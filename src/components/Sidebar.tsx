@@ -1,9 +1,10 @@
-import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Sun, Upload } from 'lucide-react'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { CalendarDays, CalendarRange, Download, Eraser, Inbox, LayoutGrid, Moon, Search, Sun, Upload } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { clearDemo } from '../lib/demo'
-import type { Go, View } from '../lib/route'
+import type { Go, Route, View } from '../lib/route'
 import { exportBackup, readBackup } from '../lib/storage'
 import { useStore } from '../store'
+import { MiniCalendar } from './MiniCalendar'
 
 export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[] = [
   { id: 'anual', name: 'Visión anual', short: 'Año', Icon: LayoutGrid },
@@ -15,17 +16,24 @@ export const NAV: { id: View; name: string; short: string; Icon: typeof Inbox }[
 function useTheme() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? 'light')
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
-  const toggle = () => {
+  const toggle = (e: MouseEvent) => {
     const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
+    const root = document.documentElement
+    root.style.setProperty('--x', `${e.clientX}px`)
+    root.style.setProperty('--y', `${e.clientY}px`)
+    const apply = () => { root.dataset.theme = next; setTheme(next) }
+    // El tema nuevo se extiende desde el botón, si el navegador lo permite.
+    if (document.startViewTransition) document.startViewTransition(apply)
+    else apply()
     try { localStorage.setItem('agenda2027.theme', next) } catch { /* solo dura esta sesión */ }
   }
   return { theme, toggle }
 }
 
-export function Sidebar({ view, go, onNavigate }: { view: View; go: Go; onNavigate?: () => void }) {
+export function Sidebar({ route, go, onNavigate, onSearch }: { route: Route; go: Go; onNavigate?: () => void; onSearch: () => void }) {
   const { state, saved, update, replace, notify, setConfirm } = useStore()
   const { theme, toggle } = useTheme()
+  const { view } = route
   const file = useRef<HTMLInputElement>(null)
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -46,10 +54,13 @@ export function Sidebar({ view, go, onNavigate }: { view: View; go: Go; onNaviga
     onNavigate?.()
   }
 
-  const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left font-medium text-muted hover:bg-hover hover:text-ink'
+  const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors font-medium text-muted hover:bg-hover hover:text-ink'
   return (
     <div className="flex h-full flex-col p-3">
-      <p className="px-2.5 pt-2 pb-5 text-base font-semibold tracking-tight">Agenda 2027</p>
+      <p className="px-2.5 pt-2 pb-4"><span className="block text-muted">Agenda</span><span className="display block text-5xl leading-none text-gilt">2027</span></p>
+      <button className="mb-3 flex items-center gap-2.5 rounded-md border border-line px-2.5 py-2 text-left text-muted transition-colors hover:bg-hover hover:text-ink" onClick={() => { onNavigate?.(); onSearch() }}>
+        <Search size={16} /><span className="flex-1">Buscar o crear</span><kbd className="font-sans text-xs max-md:hidden">Ctrl K</kbd>
+      </button>
       <nav aria-label="Vistas" className="space-y-0.5">
         {NAV.map(({ id, name, Icon }) => (
           <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { go({ view: id }); onNavigate?.() }}
@@ -60,8 +71,9 @@ export function Sidebar({ view, go, onNavigate }: { view: View; go: Go; onNaviga
           </button>
         ))}
       </nav>
+      <div className="mt-5"><MiniCalendar route={route} go={go} onNavigate={onNavigate} /></div>
 
-      <div className="mt-auto space-y-0.5 pt-6">
+      <div className="mt-auto pt-5">
         {state.demoAnchor && (
           <button className={row} onClick={() => {
             setConfirm({

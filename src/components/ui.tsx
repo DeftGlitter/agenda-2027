@@ -8,7 +8,7 @@ export function Check({ checked, onChange, label, small }: { checked: boolean; o
       type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={onChange}
       className="-m-1.5 inline-flex shrink-0 items-center justify-center rounded-md p-1.5"
     >
-      <span className={`flex items-center justify-center rounded-[5px] border transition-colors ${small ? 'size-4' : 'size-[18px]'} ${checked ? 'border-accent bg-accent text-on-accent' : 'border-faint hover:border-accent'}`}>
+      <span className={`flex items-center justify-center rounded-[5px] border transition-colors ${small ? 'size-4' : 'size-[18px]'} ${checked ? 'pop border-accent bg-accent text-on-accent' : 'border-faint hover:border-accent'}`}>
         {checked && <CheckIcon size={small ? 11 : 13} strokeWidth={3.5} />}
       </span>
     </button>
@@ -20,7 +20,7 @@ export function Progress({ value, label, over }: { value: number; label: string;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}
       className="h-1.5 w-full overflow-hidden rounded-full bg-hover">
-      <div className={`h-full rounded-full transition-[width] ${over ? 'bg-holiday' : 'bg-accent'}`} style={{ width: `${v}%` }} />
+      <div className={`h-full rounded-full transition-[width] duration-500 ${over ? 'bg-holiday' : 'bg-gilt'}`} style={{ width: `${v}%` }} />
     </div>
   )
 }
@@ -41,13 +41,13 @@ export function Modal({ title, onClose, children, side }: { title: string; onClo
       onPointerDown={(e) => { pressedBackdrop.current = e.target === ref.current }}
       onClick={(e) => { if (e.target === ref.current && pressedBackdrop.current) onClose() }}
       className={side
-        ? 'm-0 h-dvh max-h-none w-72 max-w-[85vw] bg-side text-ink'
-        : 'm-auto max-h-[90dvh] w-[28rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-raise text-ink shadow-xl'}
+        ? 'cover drawer m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-side'
+        : 'm-auto max-h-[90dvh] w-[28rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-raise text-ink shadow-2xl'}
     >
       {side ? children : (
         <div className="p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 className="pt-0.5 text-lg font-semibold">{title}</h2>
+            <h2 className="display text-2xl">{title}</h2>
             <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}><X size={18} /></button>
           </div>
           {children}
@@ -137,8 +137,8 @@ export function Header({ title, sub, children }: { title: string; sub?: string; 
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</h1>
-        {sub && <p className="mt-0.5 text-muted">{sub}</p>}
+        <h1 className="display text-4xl leading-tight md:text-5xl">{title}</h1>
+        {sub && <p className="mt-1 text-muted">{sub}</p>}
       </div>
       {children && <div className="flex items-center gap-1">{children}</div>}
     </header>

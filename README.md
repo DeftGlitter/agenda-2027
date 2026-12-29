@@ -12,6 +12,20 @@ npm install && npm run dev -- --open
 
 Se abre en <http://localhost:5173>. `npm run build` genera la versión final en `dist/` y `npm run preview` la sirve.
 
+## Atajos
+
+| Acción | Cómo |
+| --- | --- |
+| Buscar o crear («Cena con Ana el viernes a las 21:00») | `Ctrl K`, `⌘ K` o `/` |
+| Cambiar de vista | `1` a `4` |
+| Mes o semana anterior / siguiente | `←` `→` |
+| Evento nuevo | `N` |
+| Mover, estirar o crear eventos | Arrastrar en la semana; en el mes, a otro día |
+| Reservar hora para una tarea | Arrastrarla al horario |
+| Marcar varios días de un hábito | Arrastrar sobre las casillas |
+
+Los gestos de arrastre son para ratón; en táctil se usan los formularios.
+
 ## Tus datos
 
 - Se guardan solos en cada cambio, por navegador y por dirección: si cambias de navegador, de equipo o de puerto, la agenda aparecerá con los datos de ejemplo.
@@ -28,6 +42,7 @@ src/
   lib/holidays.ts     Festivos nacionales
   lib/demo.ts         Datos de ejemplo y su limpieza
   lib/storage.ts      localStorage, exportar, importar y validación
+  lib/quick.ts        Escritura rápida en lenguaje natural
   lib/route.ts        Navegación por hash
   components/         Barra lateral, diálogo de día y piezas comunes
   views/              Anual, mensual, semanal, revisión y notas
